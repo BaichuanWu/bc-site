@@ -59,6 +59,7 @@
 ### DataTable
 - 列 `key` 支持点路径（例如 `settings.neutralization`）；同名字段优先于路径解析。
 - 默认单元格与 `render(value, item, onRefresh)` 共用取值逻辑；缺失路径返回 `undefined`，保留 `null`、`0` 和 `false`。
+- 可通过 `rowClassName(item)` 设置逐行样式；`CrudLayout` 会透传给列表渲染组件。共享表格不识别业务颜色，调用方负责让自定义背景覆盖单元格、固定列及悬停状态。
 - sticky header 是可选能力，由 `stickyTop` 控制。
 - `stickyTop=0` 表示直接贴住宿主滚动容器顶部。
 - 如果宿主滚动容器内部还有固定工具条，可通过 `stickyTop` 提供偏移量。

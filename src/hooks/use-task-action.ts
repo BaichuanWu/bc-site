@@ -46,22 +46,28 @@ export function useTaskAction() {
             return
         }
 
+        let settled = false
         const unsubscribe = subscribe(taskId, (taskState) => {
-            if (taskState.status !== "completed" && taskState.status !== "failed") {
+            if (settled || (taskState.status !== "completed" && taskState.status !== "failed")) {
                 return
             }
+            settled = true
 
-            unsubscribe()
-            taskUnsubscribersRef.current.delete(unsubscribe)
+            // subscribe may synchronously replay a cached terminal state.
+            // Wait for registration and leave the provider's state updater first.
+            queueMicrotask(() => {
+                if (!taskUnsubscribersRef.current.delete(unsubscribe)) return
+                unsubscribe()
 
-            void (async () => {
-                if (taskState.status === "completed") {
-                    await options.onTaskCompleted?.(taskState, taskId)
-                } else {
-                    await options.onTaskFailed?.(taskState, taskId)
-                }
-                await options.onTaskSettled?.(taskState, taskId)
-            })()
+                void (async () => {
+                    if (taskState.status === "completed") {
+                        await options.onTaskCompleted?.(taskState, taskId)
+                    } else {
+                        await options.onTaskFailed?.(taskState, taskId)
+                    }
+                    await options.onTaskSettled?.(taskState, taskId)
+                })().catch(() => toast.error("Task finished, but the page update failed"))
+            })
         })
 
         taskUnsubscribersRef.current.add(unsubscribe)

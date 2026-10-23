@@ -1,0 +1,29 @@
+import type { FilterNormalizer, SearchFilterItem } from "@/components/common/query-filters"
+
+export const SA_OWNERSHIP_FILTER: SearchFilterItem = {
+    key: "wqbSaOwnTyp",
+    label: "SA 归属（仅 SA）",
+    type: "number",
+    options: [
+        { label: "Own", value: 1 },
+        { label: "Not-own", value: 2 },
+        { label: "未区分", value: 0 },
+    ],
+}
+
+export const normalizeAlphaFilters: FilterNormalizer = (filters, changedKey) => {
+    const next = { ...filters }
+    if (changedKey === "wqbTyp") {
+        delete next.wqbSaOwnTyp
+    } else if (next.wqbSaOwnTyp !== undefined) {
+        // The backend scopes ownership predicates to SA. An explicit type
+        // clause would conflict with that scope, even when it selects SA.
+        delete next.wqbTyp
+    }
+    return next
+}
+
+export function scopeAlphaBatchQuery(filters: Record<string, unknown>): Record<string, unknown> {
+    // Batch tasks can use CRUD directly instead of the list API's SA scope.
+    return filters.wqbSaOwnTyp !== undefined ? { ...filters, wqbTyp: 10 } : filters
+}

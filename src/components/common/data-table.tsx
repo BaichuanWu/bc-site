@@ -76,6 +76,7 @@ export type DataTableProps<T> = {
     sorts?: SortEntry[]
     onSort?: (key: string) => void
     onRefresh?: () => void
+    rowClassName?: (item: T) => string | undefined
 }
 
 export function DataTable<T extends { id: string | number }>({
@@ -84,7 +85,8 @@ export function DataTable<T extends { id: string | number }>({
     stickyTop = 0,
     sorts = [],
     onSort,
-    onRefresh
+    onRefresh,
+    rowClassName,
 }: DataTableProps<T>) {
     const hasExplicitWidths = columns.some((col) => col.width != null)
     const hasFixedColumns = columns.some(
@@ -221,7 +223,7 @@ export function DataTable<T extends { id: string | number }>({
         <TableBody>
             {items.length > 0 ? (
                 items.map((item) => (
-                    <TableRow key={item.id} className="group border-b last:border-0 hover:bg-muted/30">
+                    <TableRow key={item.id} className={cn("group border-b last:border-0 hover:bg-muted/30", rowClassName?.(item))}>
                         {columns.map((col, colIdx) => {
                             const row = item as Record<string, unknown>
                             const cellValue = getColumnValue(row, col.key)

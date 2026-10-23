@@ -13,13 +13,14 @@ export function useCrudListRefresh(endpoint: string) {
     const { mutate } = useSWRConfig()
 
     return React.useCallback(
-        () =>
-            mutate(
+        async () => {
+            await mutate(
                 (key: unknown) =>
                     typeof key === "string" && key.startsWith(`${endpoint}?`),
                 undefined,
                 { revalidate: true }
-            ),
+            )
+        },
         [endpoint, mutate]
     )
 }

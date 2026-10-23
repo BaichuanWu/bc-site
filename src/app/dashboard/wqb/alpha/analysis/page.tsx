@@ -21,6 +21,8 @@ import {
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
+import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
+import { getAlphaRowClassName } from "@/lib/wqb-alpha-color"
 
 type Alpha = {
     id: string | number
@@ -49,7 +51,7 @@ type Alpha = {
     isPnlValid?: boolean
     state: number
     settings?: { simulationMode?: string }
-    wqbData?: unknown
+    wqbData?: { color?: string | null } | null
 }
 
 function sortRelatedAlphas(alphas: Alpha[], ancestorId: string | number | null) {
@@ -210,7 +212,7 @@ function AnalysisContent() {
         fetchAlphas()
     }, [idNumbers, lineageOf, refreshKey])
 
-    if (isLoading) {
+    if (isLoading && alphas.length === 0) {
         return (
             <div className="flex h-[400px] items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -305,6 +307,7 @@ function AnalysisContent() {
                                 <TableHead className="text-right">PC</TableHead>
                                 <TableHead className="w-[110px]">Type</TableHead>
                                 <TableHead className="w-[120px]">State</TableHead>
+                                <TableHead className="w-[80px]">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -317,7 +320,7 @@ function AnalysisContent() {
                                 return (
                                     <TableRow
                                         key={alpha.id}
-                                        className="hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors"
+                                        className={getAlphaRowClassName(alpha.wqbData?.color) ?? "hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors"}
                                     >
                                         <TableCell>
                                             <Checkbox
@@ -373,6 +376,15 @@ function AnalysisContent() {
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.pc) || 0).toFixed(4)}</TableCell>
                                         <TableCell><Badge variant="outline">{alpha.wqbTypName || "Regular (0)"}</Badge></TableCell>
                                         <TableCell>{getStateBadge(alpha.state, alpha.isPnlValid)}</TableCell>
+                                        <TableCell><AlphaActionMenu
+                                            alpha={alpha}
+                                            onColorChange={(color) => setAlphas((current) => current.map((item) =>
+                                                String(item.id) === String(alpha.id)
+                                                    ? { ...item, wqbData: { ...item.wqbData, color } }
+                                                    : item
+                                            ))}
+                                            onSuccess={() => setRefreshKey((value) => value + 1)}
+                                        /></TableCell>
                                     </TableRow>
                                 )
                             })}

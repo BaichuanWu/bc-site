@@ -35,6 +35,13 @@ type FilterValue =
 
 export type FilterClause = Record<string, FilterValue>
 
+export type FilterNormalizer = (
+    filters: Record<string, FilterClause>,
+    changedKey?: string,
+) => Record<string, FilterClause>
+
+export const preserveFilters: FilterNormalizer = (filters) => filters
+
 interface DynamicFilterProps {
     label: string
     value: FilterClause | undefined
@@ -212,6 +219,7 @@ interface SearchFilterGroupProps {
     storageKey?: string
     title?: string
     initialFilters?: Record<string, FilterClause>
+    normalizeFilters?: FilterNormalizer
 }
 
 type FilterTemplates = Record<string, Record<string, FilterClause>>
@@ -243,10 +251,11 @@ export function SearchFilterGroup({
     onSearch,
     storageKey,
     title = "Search Filters",
-    initialFilters = EMPTY_FILTERS
+    initialFilters = EMPTY_FILTERS,
+    normalizeFilters = preserveFilters,
 }: SearchFilterGroupProps) {
     const [tempFilters, setTempFilters] = React.useState<Record<string, FilterClause>>(() =>
-        resolveInitialFilterState(storageKey, initialFilters)
+        normalizeFilters(resolveInitialFilterState(storageKey, initialFilters))
     )
     const [isVisible, setIsVisible] = React.useState(true)
     const [templates, setTemplates] = React.useState<FilterTemplates>({})
@@ -276,15 +285,17 @@ export function SearchFilterGroup({
             } else {
                 next[key] = value
             }
-            return next
+            return normalizeFilters(next, key)
         })
     }
 
     const handleSearch = () => {
+        const filters = normalizeFilters(tempFilters)
+        setTempFilters(filters)
         if (storageKey) {
-            localStorage.setItem(storageKey, JSON.stringify(tempFilters))
+            localStorage.setItem(storageKey, JSON.stringify(filters))
         }
-        onSearch(tempFilters)
+        onSearch(filters)
     }
 
     const handleReset = () => {
@@ -310,8 +321,9 @@ export function SearchFilterGroup({
     }
 
     const loadTemplate = (name: string) => {
-        const filters = templates[name]
-        if (filters) {
+        const savedFilters = templates[name]
+        if (savedFilters) {
+            const filters = normalizeFilters(savedFilters)
             setTempFilters(filters)
             if (storageKey) {
                 localStorage.setItem(storageKey, JSON.stringify(filters))

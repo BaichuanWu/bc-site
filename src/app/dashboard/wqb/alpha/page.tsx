@@ -17,15 +17,18 @@ import { formatDateTime } from "@/lib/date-utils"
 import { Badge } from "@/components/ui/badge"
 import { resolveInitialFilterState, type SearchFilterItem } from "@/components/common/query-filters"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
+import { ALPHA_COLOR_OPTIONS, getAlphaRowClassName } from "@/lib/wqb-alpha-color"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
 import { useTaskAction } from "@/hooks/use-task-action"
+import { useCrudListRefresh } from "@/hooks/use-crud"
 import { useSWRConfig } from "swr"
 import {
     type WqbPnlProfile,
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
+import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
 type Alpha = {
     id: string | number
@@ -40,6 +43,7 @@ type Alpha = {
     wqbTypName: string
     state: number
     settings?: { simulationMode?: string }
+    wqbData?: { color?: string | null } | null
     isPnlValid?: boolean
     sc: number
     pc: number
@@ -101,7 +105,7 @@ export default function AlphaPage() {
         const profileFilters = { ...initial }
         delete profileFilters.trendScore
         delete profileFilters.intergrityScore
-        return profileFilters
+        return scopeAlphaBatchQuery(normalizeAlphaFilters(profileFilters))
     })
     useWorkspaceTabTitle("/dashboard/wqb/alpha", "WQB Alphas")
     const { runNamedTask } = useTaskAction()
@@ -111,17 +115,13 @@ export default function AlphaPage() {
         [currentFilters]
     )
 
-    const refreshAlphaList = React.useCallback(() => {
-        void mutate(
-            (key: unknown) =>
-                typeof key === "string" && key.startsWith("/quants/wqb/alpha?"),
-            undefined,
-            { revalidate: true }
-        )
-    }, [mutate])
+    const refreshAlphaList = useCrudListRefresh("/quants/wqb/alpha")
 
-    const patchAlphaInCachedLists = React.useCallback((updatedAlpha: Alpha) => {
-        void mutate(
+    const updateCachedAlpha = React.useCallback(async (
+        alphaId: string | number,
+        update: (current: Alpha) => Alpha,
+    ) => {
+        await mutate(
             (key: unknown) =>
                 typeof key === "string" && key.startsWith("/quants/wqb/alpha?"),
             (current: AlphaListResponse | undefined) => {
@@ -129,13 +129,10 @@ export default function AlphaPage() {
 
                 let changed = false
                 const nextItems = current.items.map((alpha) => {
-                    if (String(alpha.id) !== String(updatedAlpha.id)) return alpha
+                    if (String(alpha.id) !== String(alphaId)) return alpha
 
                     changed = true
-                    return {
-                        ...alpha,
-                        ...updatedAlpha,
-                    }
+                    return update(alpha)
                 })
 
                 if (!changed) return current
@@ -158,15 +155,19 @@ export default function AlphaPage() {
         })
         const [updatedAlpha] = normalizeCrudListResponse<Alpha>(response)
         if (updatedAlpha) {
-            patchAlphaInCachedLists(updatedAlpha)
+            await updateCachedAlpha(alphaId, (current) => ({ ...current, ...updatedAlpha }))
         }
-    }, [patchAlphaInCachedLists])
+    }, [updateCachedAlpha])
 
     const handleBatchSimulate = async () => {
         await runNamedTask(
             "simulate_batch_task",
             { kwargs: { query: currentFilters } },
-            { fallbackSuccessMessage: "Batch simulation started", errorMessage: "Failed to start batch simulation" }
+            {
+                fallbackSuccessMessage: "Batch simulation started",
+                errorMessage: "Failed to start batch simulation",
+                onTaskCompleted: refreshAlphaList,
+            }
         )
     }
 
@@ -217,11 +218,14 @@ export default function AlphaPage() {
                 { label: "Active (20)", value: 40 },
             ]
         },
+        SA_OWNERSHIP_FILTER,
+        { key: "batchNo", label: "Batch No", type: "text" },
         { key: "sharpe", label: "Sharpe Constraints", type: "number" },
         { key: "fitness", label: "Fitness Score", type: "number" },
         { key: "margin", label: "Margin Filter", type: "number" },
         { key: "wqbAlphaId", label: "WQB ID", type: "text" },
         { key: "id", label: "ID", type: "number" },
+        { key: "wqbData.color", label: "Color", type: "text", options: ALPHA_COLOR_OPTIONS },
         {
             key: "region",
             label: "Region",
@@ -418,9 +422,13 @@ export default function AlphaPage() {
             title: "Actions",
             width: 80,
             fixed: 'right',
-            render: (_, item) => <AlphaActionMenu alpha={item} onSuccess={() => refreshAlphaRow(item.id)} />
+            render: (_, item) => <AlphaActionMenu
+                alpha={item}
+                onColorChange={(color) => updateCachedAlpha(item.id, (current) => ({ ...current, wqbData: { ...current.wqbData, color } }))}
+                onSuccess={() => refreshAlphaRow(item.id)}
+            />
         }
-    ], [refreshAlphaRow, runNamedTask])
+    ], [updateCachedAlpha, refreshAlphaRow, runNamedTask])
 
     return (
         <CrudLayout<Alpha>
@@ -440,8 +448,10 @@ export default function AlphaPage() {
             }
             filterItems={filterItems}
             storageKey="alpha-page-filters"
+            normalizeFilters={normalizeAlphaFilters}
             columns={columns}
-            onFilterChange={setCurrentFilters}
+            rowClassName={(item) => getAlphaRowClassName(item.wqbData?.color)}
+            onFilterChange={(filters) => setCurrentFilters(scopeAlphaBatchQuery(filters))}
             addButtonLabel="Simulate by Query"
             onAdd={handleBatchSimulate}
             pageSizeOptions={[20, 50, 100, 200]}

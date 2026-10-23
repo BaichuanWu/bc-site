@@ -2,7 +2,7 @@ import * as React from "react"
 import { Plus, ChevronLeft, ChevronRight, Loader2, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { SearchFilterGroup, resolveInitialFilterState, type FilterClause, type SearchFilterItem } from "@/components/common/query-filters"
+import { SearchFilterGroup, resolveInitialFilterState, preserveFilters, type FilterClause, type FilterNormalizer, type SearchFilterItem } from "@/components/common/query-filters"
 import { DataTable, type Column } from "@/components/common/data-table"
 import { useCrud, type SortEntry } from "@/hooks/use-crud"
 import {
@@ -21,6 +21,7 @@ export type ItemsRenderProps<T> = {
     sorts?: SortEntry[]
     onSort?: (key: string) => void
     onRefresh?: () => void
+    rowClassName?: (item: T) => string | undefined
 }
 
 export type CrudLayoutProps<T extends { id: string | number }> = {
@@ -39,6 +40,7 @@ export type CrudLayoutProps<T extends { id: string | number }> = {
     filterItems?: SearchFilterItem[]
     storageKey?: string
     defaultFilters?: Record<string, FilterClause>
+    normalizeFilters?: FilterNormalizer
 
     // Manual Override Props (Optional)
     items?: T[]
@@ -48,6 +50,7 @@ export type CrudLayoutProps<T extends { id: string | number }> = {
     columns?: Column<T>[]
     itemsRender?: React.ComponentType<ItemsRenderProps<T>>
     stickyTop?: number
+    rowClassName?: ItemsRenderProps<T>["rowClassName"]
     onFilterChange?: (filters: Record<string, unknown>) => void
     pageSizeOptions?: number[]
     defaultPageSize?: number
@@ -77,14 +80,16 @@ export function CrudLayout<T extends { id: string | number }>({
     filterItems,
     storageKey,
     defaultFilters,
+    normalizeFilters = preserveFilters,
     stickyTop = 0,
+    rowClassName,
     onFilterChange,
     pageSizeOptions = [10, 20, 30, 40, 50],
     defaultPageSize = 20,
     footer,
 }: CrudLayoutProps<T>) {
     const [filters, setFilters] = React.useState<Record<string, unknown>>(() =>
-        resolveInitialFilterState(storageKey, defaultFilters)
+        normalizeFilters(resolveInitialFilterState(storageKey, defaultFilters))
     )
     const ResolvedItemsRender = itemsRender ?? DataTable<T>
     const pageActions = React.useMemo(() => {
@@ -189,6 +194,7 @@ export function CrudLayout<T extends { id: string | number }>({
                     onSearch={handleFilterChange}
                     storageKey={storageKey}
                     initialFilters={defaultFilters}
+                    normalizeFilters={normalizeFilters}
                 />
             )}
 
@@ -212,6 +218,7 @@ export function CrudLayout<T extends { id: string | number }>({
                         sorts={sorts}
                         onSort={handleSort}
                         onRefresh={mutate}
+                        rowClassName={rowClassName}
                     />
                 </div>
 
