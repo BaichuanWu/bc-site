@@ -83,7 +83,6 @@ export function getWorkspaceTitleFallback(pathname: string) {
   if (/^\/dashboard\/sys-task\/[^/]+$/.test(pathname)) return "Task"
   if (pathname === "/dashboard/wqb/alpha") return "Alpha"
   if (pathname === "/dashboard/wqb/osmosis") return "Osmosis"
-  if (/^\/dashboard\/wqb\/dataset-classifications(\/\d+)?$/.test(pathname)) return "Dataset Classifications"
   if (pathname === "/dashboard/wqb/knowledge") return "WQB Knowledge"
   if (/^\/dashboard\/wqb\/knowledge\/\d+$/.test(pathname)) return "WQB Knowledge"
   if (pathname === "/dashboard/wqb/alpha/analysis") {
@@ -112,7 +111,7 @@ export function ensureWorkspaceDefaults(
 ): WorkspaceTabsState {
   const base = state && Array.isArray(state.tabs) ? state : createDefaultWorkspaceState()
   const retainedTabs = base.tabs.filter((tab) =>
-    !["/dashboard/knowledge", "/dashboard/wqb/exploration-receipts"].some((retired) =>
+    !["/dashboard/knowledge", "/dashboard/wqb/exploration-receipts", "/dashboard/wqb/dataset-classifications"].some((retired) =>
       tab.pathname === retired || tab.pathname.startsWith(`${retired}/`),
     ),
   )

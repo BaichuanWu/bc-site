@@ -1,12 +1,12 @@
 # wqb-browser-pagination Specification
 
 ## Purpose
-TBD - created by archiving change numbered-wqb-browser-pagination. Update Purpose after archive.
+Keep numbered page selection for the current WQB Knowledge browser after retired classification and receipt browsers are removed.
 
 ## Requirements
 
 ### Requirement: Direct page selection
-The WQB Knowledge, exploration receipt, dataset classification and classification decision browsers SHALL provide numbered page controls that load the selected server-side page.
+The WQB Knowledge browser SHALL provide numbered page controls that load the selected server-side page.
 
 #### Scenario: Jump to page
 - **WHEN** a user selects an available page number
@@ -15,3 +15,10 @@ The WQB Knowledge, exploration receipt, dataset classification and classificatio
 #### Scenario: Filter resets page
 - **WHEN** a user changes a list filter
 - **THEN** the list returns to the first page
+
+### Requirement: Cancelled classification browser is absent
+The dashboard SHALL NOT publish dataset classification list/detail pages or navigation links. Persisted tabs for those retired paths SHALL be discarded through the normal retired-route filter; unrelated tabs SHALL remain available.
+
+#### Scenario: Stored tabs include a retired classification path
+- **WHEN** workspace state is normalized
+- **THEN** the retired tab is removed and valid Knowledge/research tabs remain

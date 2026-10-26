@@ -194,6 +194,7 @@ export function LlmEditor(props: LlmEditorProps) {
           onFetchModels={handleFetchModels}
           onSaveModelOption={handleSaveModelOption}
           onCreateModelOption={handleCreateModelOption}
+          onDeletedModelOption={mutateModelOptions}
         />
       ) : null}
     </DetailPageLayout>

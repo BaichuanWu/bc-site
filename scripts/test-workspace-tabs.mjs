@@ -42,20 +42,19 @@ test("an active WQB tab survives retirement and Overview is restored when absent
   assert.equal(state.tabs[0].closable, false)
 })
 
-test("retired exploration list and normalized detail tabs cannot become active", () => {
-  const retired = ["/dashboard/wqb/exploration-receipts", "/dashboard/wqb/exploration-receipts/42"]
+test("retired WQB list and detail tabs cannot become active", () => {
+  const retired = ["/dashboard/wqb/exploration-receipts", "/dashboard/wqb/exploration-receipts/42", "/dashboard/wqb/dataset-classifications", "/dashboard/wqb/dataset-classifications/42"]
   for (const active of retired) {
     const state = ensureWorkspaceDefaults({
       tabs: [
         ...retired.map((path) => ({ ...tab(path, "Retired"), key: buildWorkspaceTabKey(path) })),
         tab("/dashboard/wqb/knowledge", "WQB Knowledge"),
-        tab("/dashboard/wqb/dataset-classifications", "Classifications"),
         tab("/dashboard/research", "Research"),
       ],
       activeTabKey: buildWorkspaceTabKey(active),
     })
     assert.deepEqual(state.tabs.map(({ pathname }) => pathname), [
-      "/dashboard", "/dashboard/wqb/knowledge", "/dashboard/wqb/dataset-classifications", "/dashboard/research",
+      "/dashboard", "/dashboard/wqb/knowledge", "/dashboard/research",
     ])
     assert.equal(state.activeTabKey, "/dashboard")
   }

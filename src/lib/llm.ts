@@ -24,6 +24,14 @@ export type RemoteModelOption = {
   modelName: string
 }
 
+export type LlmModelTestResult = {
+  modelName: string
+  ok: boolean
+  reply: string
+  error: string
+  elapsedMs: number
+}
+
 export type LlmFormState = {
   name: string
   provider: string

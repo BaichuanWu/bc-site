@@ -14,11 +14,10 @@ export function useCrudListRefresh(endpoint: string) {
 
     return React.useCallback(
         async () => {
+            // Revalidate without a data payload: retain rows and await the fetches.
             await mutate(
                 (key: unknown) =>
-                    typeof key === "string" && key.startsWith(`${endpoint}?`),
-                undefined,
-                { revalidate: true }
+                    typeof key === "string" && key.startsWith(`${endpoint}?`)
             )
         },
         [endpoint, mutate]

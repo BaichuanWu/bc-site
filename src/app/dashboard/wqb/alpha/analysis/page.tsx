@@ -39,6 +39,7 @@ type Alpha = {
     raBlockCount?: number
     ppaBlockCount?: number
     operatorCount?: number
+    datafieldCount?: number | null
     diagnostics: AlphaDiagnostics
     pnlProfile?: WqbPnlProfile
     parentId?: string | number
@@ -297,6 +298,7 @@ function AnalysisContent() {
                                 <TableHead className="text-right">Turn</TableHead>
                                 <TableHead className="text-right">Margin</TableHead>
                                 <TableHead className="text-right">Ops</TableHead>
+                                <TableHead className="w-[140px] text-right">Datafield Count</TableHead>
                                 <TableHead className="w-[96px] text-right">RA Count</TableHead>
                                 <TableHead className="w-[96px] text-right">PPA Count</TableHead>
                                 <TableHead className="w-[180px]">Diagnose</TableHead>
@@ -364,6 +366,7 @@ function AnalysisContent() {
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.turnover) || 0).toFixed(4)}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.margin) * 10000 || 0).toFixed(2)}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{Number(alpha.operatorCount) || 0}</TableCell>
+                                        <TableCell className="text-right font-mono text-sm" title="Distinct input fields parsed from the expression">{alpha.datafieldCount ?? "-"}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.raBlockCount ?? "-"}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.ppaBlockCount ?? "-"}</TableCell>
                                         <TableCell>

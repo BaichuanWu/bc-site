@@ -4,9 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import useSWR from "swr"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
 import { DetailPageLayout } from "@/components/common/detail-page-layout"
+import { MarkdownContent } from "@/components/common/markdown-content"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
@@ -42,10 +41,8 @@ function KnowledgeDetail({ reference, route }: { reference: string; route: strin
     {error ? <p role="alert" className="text-destructive">Knowledge could not be found.</p> : null}
     {data ? <>
       <Card><CardHeader><CardTitle>Content</CardTitle></CardHeader><CardContent>
-        <div className="prose prose-sm dark:prose-invert max-w-none break-words">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{data.content}</ReactMarkdown>
-        </div>
-        <div className="mt-4 flex items-center gap-3">
+        <MarkdownContent>{data.content}</MarkdownContent>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="outline" disabled={offset === 0} onClick={() => nextContent(Math.max(0, offset - PAGE_CHARS))}>Previous content</Button>
           <span className="text-sm">{data.contentOffset.toLocaleString()}–{(data.contentOffset + contentChars).toLocaleString()} / {data.contentLength.toLocaleString()} chars</span>
           <Button variant="outline" disabled={!data.contentTruncated} onClick={() => nextContent(offset + contentChars)}>Next content</Button>

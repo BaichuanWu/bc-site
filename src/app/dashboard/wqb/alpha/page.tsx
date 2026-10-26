@@ -40,6 +40,7 @@ type Alpha = {
     fitness: number
     margin: number
     turnover: number
+    datafieldCount?: number | null
     wqbTypName: string
     state: number
     settings?: { simulationMode?: string }
@@ -335,6 +336,13 @@ export default function AlphaPage() {
         { key: "wqbData.is.returns", title: "Returns", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         { key: "wqbData.is.drawdown", title: "Drawdown", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         { key: "operatorCount", title: "Ops", width: 84, align: 'right', sortable: true },
+        {
+            key: "datafieldCount",
+            title: "Datafield Count",
+            width: 140,
+            align: 'right',
+            render: (val) => <span title="Distinct input fields parsed from the expression">{val == null ? "-" : String(val)}</span>,
+        },
         { key: "raBlockCount", title: "RA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
         { key: "ppaBlockCount", title: "PPA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
         {

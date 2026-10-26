@@ -47,6 +47,7 @@ function loadSource(relativePath) {
 }
 
 mocks["@/lib/wqb-knowledge"] = loadSource("lib/wqb-knowledge.ts")
+mocks["@/components/common/markdown-content"] = loadSource("components/common/markdown-content.tsx")
 const KnowledgePage = loadSource("app/dashboard/wqb/knowledge/[id]/page.tsx").default
 
 function renderRoute(segment) {
@@ -141,4 +142,12 @@ test("saved Markdown retains headings, emphasis and GFM tables", () => {
   assert.match(markup, /<table>/)
   assert.match(markup, /<th>Evidence<\/th>/)
   assert.match(markup, /<td>Disclosure<\/td>/)
+})
+
+test("wide Markdown content has keyboard-accessible local scroll regions", () => {
+  const markup = renderContent("| Value |\n| ---: |\n| 42 |\n\n```python\n    keep_indentation()\n```")
+  assert.match(markup, /class="markdown-content"/)
+  assert.match(markup, /<div[^>]*role="region"[^>]*aria-label="Markdown table"[^>]*tabindex="0"[^>]*><table>/)
+  assert.match(markup, /<th style="text-align:right">Value<\/th>/)
+  assert.match(markup, /<pre tabindex="0"><code class="language-python"> {4}keep_indentation\(\)\n<\/code><\/pre>/)
 })

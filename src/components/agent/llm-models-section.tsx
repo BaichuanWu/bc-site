@@ -1,6 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
+import { LlmModelActions } from "@/components/agent/llm-model-actions"
 import { Input } from "@/components/ui/input"
 import {
   Table,
@@ -19,6 +20,7 @@ export function LlmModelsSection({
   onFetchModels,
   onSaveModelOption,
   onCreateModelOption,
+  onDeletedModelOption,
 }: {
   modelOptions: LlmModelOption[]
   remoteModels: RemoteModelOption[]
@@ -29,6 +31,7 @@ export function LlmModelsSection({
     patch: Partial<LlmModelOption>,
   ) => void
   onCreateModelOption: (modelName: string) => void
+  onDeletedModelOption: () => Promise<unknown>
 }) {
   return (
     <section className="mt-6 space-y-4 rounded-2xl border bg-card p-6 shadow-sm">
@@ -36,7 +39,7 @@ export function LlmModelsSection({
         <div>
           <h2 className="text-base font-semibold">Models</h2>
           <p className="text-sm text-muted-foreground">
-            Load remote models when needed, then create explicit options and tune priority.
+            Lower priority numbers are preferred. Test Response uses saved credentials and waits up to 20 seconds.
           </p>
         </div>
         <Button
@@ -56,6 +59,7 @@ export function LlmModelsSection({
             <TableHead>Status</TableHead>
             <TableHead>Stats</TableHead>
             <TableHead>Last Error</TableHead>
+            <TableHead>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -101,12 +105,15 @@ export function LlmModelsSection({
                 <TableCell className="max-w-[280px] truncate text-xs text-muted-foreground">
                   {option.lastError || "-"}
                 </TableCell>
+                <TableCell>
+                  <LlmModelActions option={option} disabled={isLoading} onDeleted={onDeletedModelOption} />
+                </TableCell>
               </TableRow>
             ))
           ) : (
             <TableRow>
               <TableCell
-                colSpan={5}
+                colSpan={6}
                 className="h-24 text-center text-muted-foreground"
               >
                 No model options yet. Fetch remote models and add the ones you want to use.

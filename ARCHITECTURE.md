@@ -27,3 +27,5 @@
 - Standards: `docs/standards/`
 - Active work and trackers: `docs/exec-plans/`
 - Generated/reference material: `docs/generated/`, `docs/references/`
+
+The cancelled WQB dataset/datafield classification feature has no browser routes or navigation. Classification runtime ownership is removed from bc-wqb; normal WQB Knowledge and catalog operations remain. Historical SQL storage and migration files are untouched by this source cleanup.
