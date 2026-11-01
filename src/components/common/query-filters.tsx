@@ -24,6 +24,7 @@ export interface SearchFilterItem {
     label: string
     type?: 'text' | 'number'
     options?: { label: string, value: string | number }[]
+    operators?: FilterOperator[]
 }
 
 type FilterValue =
@@ -48,6 +49,7 @@ interface DynamicFilterProps {
     onChange: (val: FilterClause | undefined) => void
     options?: { label: string, value: string | number }[]
     type?: 'text' | 'number'
+    operators?: FilterOperator[]
 }
 
 const OPERATORS: { value: FilterOperator, label: string }[] = [
@@ -63,10 +65,16 @@ const OPERATORS: { value: FilterOperator, label: string }[] = [
     { value: 'in', label: 'IN' },
 ]
 
-export function DynamicFilter({ label, value, onChange, options, type = 'text' }: DynamicFilterProps) {
+export function DynamicFilter({ label, value, onChange, options, type = 'text', operators }: DynamicFilterProps) {
     // Determine current operator
-    const currentOp = value ? (Object.keys(value)[0] as FilterOperator) : 'eq'
-    const currentVal = value ? value[currentOp] : undefined
+    const availableOperators = operators?.length
+        ? [...OPERATORS, { value: 'ilike' as const, label: '包含' }].filter(op => operators.includes(op.value))
+        : OPERATORS
+    const savedOp = value ? (Object.keys(value)[0] as FilterOperator) : undefined
+    const currentOp = operators?.length
+        ? (savedOp && operators.includes(savedOp) ? savedOp : operators[0])
+        : savedOp ?? 'eq'
+    const currentVal = value ? value[savedOp ?? currentOp] : undefined
 
     // Option 1: Multi-selector enforcing native "in" query when options are active
     if (options) {
@@ -157,11 +165,11 @@ export function DynamicFilter({ label, value, onChange, options, type = 'text' }
             <Label className="text-[11px] font-medium text-muted-foreground">{label}</Label>
             <div className="flex items-center overflow-hidden rounded-md border border-input bg-card shadow-sm transition-shadow hover:shadow-sm focus-within:ring-1 focus-within:ring-indigo-400">
                 <Select value={currentOp} onValueChange={onOpChange}>
-                    <SelectTrigger className="flex h-[34px] w-[48px] shrink-0 justify-center rounded-none border-0 border-r border-border bg-muted/50 px-1 text-xs text-foreground focus:ring-0">
+                    <SelectTrigger aria-label={`${label} operator`} className={`flex h-[34px] ${currentOp === 'ilike' ? 'w-[64px]' : 'w-[48px]'} shrink-0 justify-center rounded-none border-0 border-r border-border bg-muted/50 px-1 text-xs text-foreground focus:ring-0`}>
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        {OPERATORS.map(op => (
+                        {availableOperators.map(op => (
                             <SelectItem key={op.value} value={op.value} className="text-xs">
                                 {op.label}
                             </SelectItem>
@@ -197,6 +205,7 @@ export function DynamicFilter({ label, value, onChange, options, type = 'text' }
                     </div>
                 ) : (
                     <Input
+                        aria-label={label}
                         type={currentOp === 'in' ? 'text' : type}
                         className="h-[34px] flex-1 rounded-none border-0 px-3 text-center text-xs text-foreground shadow-none focus-visible:ring-0"
                         placeholder={currentOp === 'in' ? '1, 2, 3...' : 'Value...'}
@@ -462,6 +471,7 @@ export function SearchFilterGroup({
                                 onChange={(v) => updateFilter(item.key, v)}
                                 options={item.options}
                                 type={item.type}
+                                operators={item.operators}
                             />
                         ))}
                     </div>
