@@ -150,3 +150,13 @@ test("shared filter group remains unchanged without a normalizer", () => {
   ui.click("Search")
   assert.deepEqual(ui.searches[0], saved)
 })
+
+
+test("retired bc filters from saved state and templates are dropped", () => {
+  const ui = group({ bc: { le: 0.75 }, warnCount: { eq: 0 }, failCount: { eq: 0 }, sc: { lt: 0.7 } }, { old: { bc: { le: 0.75 }, pc: { lt: 0.7 } } })
+  ui.click("Search")
+  assert.deepEqual(ui.searches.at(-1), { sc: { lt: 0.7 } })
+  assert.deepEqual(JSON.parse(ui.storage.get("filters")), { sc: { lt: 0.7 } })
+  ui.click("old")
+  assert.deepEqual(ui.searches.at(-1), { pc: { lt: 0.7 } })
+})
