@@ -20,6 +20,7 @@ import {
     type WqbPnlProfile,
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
+import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
 import { getAlphaRowClassName } from "@/lib/wqb-alpha-color"
@@ -35,7 +36,8 @@ type Alpha = {
     turnover: number
     pc: number
     sc?: number
-    bc?: number
+    pcEstimateLower?: number | null
+    pcEstimateUpper?: number | null
     raBlockCount?: number
     ppaBlockCount?: number
     operatorCount?: number
@@ -305,7 +307,7 @@ function AnalysisContent() {
                                 <TableHead className="w-[142px] text-right">Recent Flat</TableHead>
                                 <TableHead className="w-[150px]">Annual Sharpe</TableHead>
                                 <TableHead className="text-right">SC</TableHead>
-                                <TableHead className="text-right">BC</TableHead>
+                                <TableHead className="text-right">PC Est.</TableHead>
                                 <TableHead className="text-right">PC</TableHead>
                                 <TableHead className="w-[110px]">Type</TableHead>
                                 <TableHead className="w-[120px]">State</TableHead>
@@ -375,7 +377,7 @@ function AnalysisContent() {
                                         <TableCell className="text-right"><RecentFlatPeriod profile={alpha.pnlProfile} /></TableCell>
                                         <TableCell><AnnualSharpes profile={alpha.pnlProfile} /></TableCell>
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.sc) || 0).toFixed(4)}</TableCell>
-                                        <TableCell className="text-right font-mono text-sm">{(Number(alpha.bc) || 0).toFixed(4)}</TableCell>
+                                        <TableCell className="text-right font-mono text-sm"><PcEstimateRange lower={alpha.pcEstimateLower} upper={alpha.pcEstimateUpper} /></TableCell>
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.pc) || 0).toFixed(4)}</TableCell>
                                         <TableCell><Badge variant="outline">{alpha.wqbTypName || "Regular (0)"}</Badge></TableCell>
                                         <TableCell>{getStateBadge(alpha.state, alpha.isPnlValid)}</TableCell>

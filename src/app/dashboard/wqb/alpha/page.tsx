@@ -27,6 +27,7 @@ import {
     type WqbPnlProfile,
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
+import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
 import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
@@ -48,6 +49,8 @@ type Alpha = {
     isPnlValid?: boolean
     sc: number
     pc: number
+    pcEstimateLower?: number | null
+    pcEstimateUpper?: number | null
     pcUpdateTime?: string
     raBlockCount: number
     ppaBlockCount: number
@@ -246,7 +249,8 @@ export default function AlphaPage() {
         { key: "pnlProfile.recentLongestFlatRun", label: "Recent Max Flat Obs.", type: "number" },
         { key: "pnlProfile.recentMinimumAnnualSharpe", label: "Min 3Y Annual Sharpe", type: "number" },
         { key: "sc", label: "Self Corr (SC)", type: "number" },
-        { key: "bc", label: "batch Corr (BC)", type: "number" },
+        { key: "pcEstimateLower", label: "PC Estimate Lower", type: "number" },
+        { key: "pcEstimateUpper", label: "PC Estimate Upper", type: "number" },
         { key: "pc", label: "Production Corr (PC)", type: "number" },
         { key: "raBlockCount", label: "RA Block Count", type: "number" },
         { key: "ppaBlockCount", label: "PPA Block Count", type: "number" },
@@ -366,7 +370,14 @@ export default function AlphaPage() {
             render: (_, item) => <AnnualSharpes profile={item.pnlProfile} />,
         },
         { key: "sc", title: "SC", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
-        { key: "bc", title: "BC", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
+        {
+            key: "pcEstimateLower",
+            title: "PC Est.",
+            width: 132,
+            align: 'right',
+            sortable: true,
+            render: (_, item) => <PcEstimateRange lower={item.pcEstimateLower} upper={item.pcEstimateUpper} />,
+        },
         { 
             key: "pc", 
             title: "PC", 
