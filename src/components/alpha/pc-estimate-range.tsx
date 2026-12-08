@@ -17,7 +17,8 @@ export function PcEstimateRange({
 }) {
     const low = toBound(lower)
     const high = toBound(upper)
-    if (low === null || high === null) {
+    // Storage writes 0/0 when there is no estimate; a real upper bound is positive.
+    if (low === null || high === null || high <= 0) {
         return <span className="text-muted-foreground">{EMPTY}</span>
     }
     return (
