@@ -28,6 +28,7 @@ import {
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
+import { PcManualEdit } from "@/components/alpha/pc-manual-edit"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
 import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
@@ -381,7 +382,7 @@ export default function AlphaPage() {
         { 
             key: "pc", 
             title: "PC", 
-            width: 108,
+            width: 136,
             align: 'right', 
             sortable: true, 
             render: (val, item) => (
@@ -413,6 +414,7 @@ export default function AlphaPage() {
                                 >
                                     <RefreshCcw className="h-3.5 w-3.5 text-muted-foreground hover:text-indigo-600 transition-colors" />
                                 </Button>
+                                <PcManualEdit alphaId={item.id} currentPc={item.pc} onSaved={() => refreshAlphaRow(item.id)} />
                             </div>
                         </TooltipTrigger>
                         <TooltipContent>
