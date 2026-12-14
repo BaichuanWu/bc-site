@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { apiClient } from "@/lib/api"
+import { WorkspaceLink } from "@/components/workspace/workspace-link"
 import { CrudLayout } from "@/components/common/crud-layout"
 import { type Column } from "@/components/common/data-table"
 import { normalizeCrudListResponse } from "@/lib/crud-response"
@@ -29,10 +30,18 @@ import {
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { PcManualEdit } from "@/components/alpha/pc-manual-edit"
+import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
 import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
+const alphaListParams = { includeCategoryActivity: "true", includeOperatorUsage: "true" }
+
 type Alpha = {
+    quarterUnusedOperators?: string[] | null
+    categoryActivity?: {
+        categories: { id: string, name: string, quarterCount: number | null }[]
+        missingFields: string[]
+    }
     id: string | number
     wqbAlphaId: string
     wqbUrl?: string
@@ -43,6 +52,7 @@ type Alpha = {
     margin: number
     turnover: number
     datafieldCount?: number | null
+    distinctOp?: number | null
     wqbTypName: string
     state: number
     settings?: { simulationMode?: string }
@@ -84,15 +94,16 @@ const getStateName = (state: number) => {
         case 5: return "Simulating"
         case 8: return "Failed"
         case 10: return "Simulated"
-        case 20: return "Submitted"
+        case 20: return "Cancelled"
         case 40: return "Active"
+        case 50: return "Decommissioned"
         default: return `Unknown (${state})`
     }
 }
 
 const getStateVariant = (state: number) => {
     if (state === 0) return "outline"
-    if (state === 5) return "secondary"
+    if (state === 5 || state === 50) return "secondary"
     if (state === 8) return "destructive"
     return "default"
 }
@@ -153,6 +164,7 @@ export default function AlphaPage() {
     const refreshAlphaRow = React.useCallback(async (alphaId: string | number) => {
         const response = await apiClient.get("/quants/wqb/alpha", {
             params: {
+                ...alphaListParams,
                 query: JSON.stringify({ id: alphaId }),
                 offset: 0,
                 limit: 1,
@@ -219,8 +231,9 @@ export default function AlphaPage() {
                 { label: "Simulating (5)", value: 5 },
                 { label: "Failed (8)", value: 8 },
                 { label: "Simulated (10)", value: 10 },
-                { label: "Submitted (20)", value: 20 },
-                { label: "Active (20)", value: 40 },
+                { label: "Cancelled (20)", value: 20 },
+                { label: "Active (40)", value: 40 },
+                { label: "Decommissioned (50)", value: 50 },
             ]
         },
         SA_OWNERSHIP_FILTER,
@@ -238,6 +251,12 @@ export default function AlphaPage() {
             options: WQB_REGION_OPTIONS,
         },
         { key: "operatorCount", label: "Operator Count", type: "number" },
+        {
+            key: "distinctOp",
+            label: "Distinct Ops",
+            type: "number",
+            operators: ["eq", "neq", "gt", "ge", "lt", "le", "between", "in", "not_in"],
+        },
         {
             key: "pnlProfile.status",
             label: "PnL Analysis",
@@ -315,6 +334,30 @@ export default function AlphaPage() {
             className: "font-mono text-[10px] sm:text-xs",
         },
         {
+            key: "categoryActivity",
+            title: "Category · this quarter",
+            width: 220,
+            render: (_, { categoryActivity }) => {
+                if (!categoryActivity || !(categoryActivity.categories.length || categoryActivity.missingFields.length)) {
+                    return <span className="text-muted-foreground">—</span>
+                }
+                return (
+                    <div className="flex flex-wrap gap-1">
+                        {categoryActivity.categories.map(({ id, name, quarterCount }) => (
+                            <Badge key={id} variant="secondary" title={`${name} · current-quarter Alpha count`}>
+                                {name} · {quarterCount ?? "Unknown"}
+                            </Badge>
+                        ))}
+                        {categoryActivity.missingFields.map(field => (
+                            <Badge key={field} variant="outline" className="whitespace-normal break-all">
+                                Missing · {field}
+                            </Badge>
+                        ))}
+                    </div>
+                )
+            },
+        },
+        {
             key: "description",
             title: "Description",
             width: 280,
@@ -341,6 +384,20 @@ export default function AlphaPage() {
         { key: "wqbData.is.returns", title: "Returns", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         { key: "wqbData.is.drawdown", title: "Drawdown", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         { key: "operatorCount", title: "Ops", width: 84, align: 'right', sortable: true },
+        {
+            key: "distinctOp",
+            title: "Distinct Ops",
+            width: 112,
+            align: 'right',
+            sortable: true,
+            render: (val) => <span title="Distinct operations parsed from the expression, including arithmetic and negation; Python is 0">{val == null ? "-" : String(val)}</span>,
+        },
+        {
+            key: "quarterUnusedOperators",
+            title: "Unused ops · this quarter",
+            width: 210,
+            render: (_, { quarterUnusedOperators: names }) => <QuarterUnusedOperators names={names} />,
+        },
         {
             key: "datafieldCount",
             title: "Datafield Count",
@@ -456,9 +513,15 @@ export default function AlphaPage() {
             icon={LineChart}
             title="WQB Alpha"
             endpoint="/quants/wqb/alpha"
+            listParams={alphaListParams}
             idKey="wqbAlphaId"
             headerActions={
                 <>
+                    <Button variant="outline" asChild>
+                        <WorkspaceLink href="/dashboard/wqb/alpha/correlation">
+                            <Calculator className="mr-2 h-4 w-4" /> 两两相关性
+                        </WorkspaceLink>
+                    </Button>
                     <Button variant="outline" onClick={handleBatchCalcPnl} disabled={!hasActiveQuery}>
                         <Calculator className="mr-2 h-4 w-4" /> Calc PnL by Query
                     </Button>

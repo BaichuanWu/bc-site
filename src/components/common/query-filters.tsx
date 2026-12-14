@@ -229,6 +229,7 @@ interface SearchFilterGroupProps {
     title?: string
     initialFilters?: Record<string, FilterClause>
     normalizeFilters?: FilterNormalizer
+    onDraftChange?: (filters: Record<string, FilterClause>) => void
 }
 
 type FilterTemplates = Record<string, Record<string, FilterClause>>
@@ -262,6 +263,7 @@ export function SearchFilterGroup({
     title = "Search Filters",
     initialFilters = EMPTY_FILTERS,
     normalizeFilters = preserveFilters,
+    onDraftChange,
 }: SearchFilterGroupProps) {
     const [tempFilters, setTempFilters] = React.useState<Record<string, FilterClause>>(() =>
         normalizeFilters(resolveInitialFilterState(storageKey, initialFilters))
@@ -287,15 +289,15 @@ export function SearchFilterGroup({
     }, [templatesKey])
 
     const updateFilter = (key: string, value: FilterClause | undefined) => {
-        setTempFilters(prev => {
-            const next = { ...prev }
-            if (value === undefined) {
-                delete next[key]
-            } else {
-                next[key] = value
-            }
-            return normalizeFilters(next, key)
-        })
+        const next = { ...tempFilters }
+        if (value === undefined) {
+            delete next[key]
+        } else {
+            next[key] = value
+        }
+        const filters = normalizeFilters(next, key)
+        setTempFilters(filters)
+        onDraftChange?.(filters)
     }
 
     const handleSearch = () => {
@@ -309,6 +311,7 @@ export function SearchFilterGroup({
 
     const handleReset = () => {
         setTempFilters({})
+        onDraftChange?.({})
         if (storageKey) {
             localStorage.removeItem(storageKey)
         }
@@ -334,6 +337,7 @@ export function SearchFilterGroup({
         if (savedFilters) {
             const filters = normalizeFilters(savedFilters)
             setTempFilters(filters)
+            onDraftChange?.(filters)
             if (storageKey) {
                 localStorage.setItem(storageKey, JSON.stringify(filters))
             }
@@ -435,6 +439,7 @@ export function SearchFilterGroup({
                             variant="outline"
                             size="sm"
                             onClick={handleReset}
+                            aria-label="Reset"
                             className="text-xs h-7 px-2 sm:px-3 cursor-pointer hover:bg-muted transition-all active:scale-95 border-border text-foreground"
                         >
                             <RotateCcw className="sm:mr-1.5 h-3 w-3" />
@@ -443,6 +448,7 @@ export function SearchFilterGroup({
                         <Button
                             size="sm"
                             onClick={handleSearch}
+                            aria-label="Search"
                             className="text-xs h-7 px-3 sm:px-4 bg-indigo-600 hover:bg-indigo-700 transition-all cursor-pointer active:scale-95 shadow-sm hover:shadow-md"
                         >
                             <Search className="sm:mr-1.5 h-3 w-3" />

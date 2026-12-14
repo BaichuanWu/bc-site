@@ -36,6 +36,7 @@ export type CrudLayoutProps<T extends { id: string | number }> = {
 
     // Internal Fetching Props
     endpoint?: string
+    listParams?: Record<string, string>
     idKey?: string
     filterItems?: SearchFilterItem[]
     storageKey?: string
@@ -77,6 +78,7 @@ export function CrudLayout<T extends { id: string | number }>({
     itemsRender,
     children,
     endpoint,
+    listParams,
     filterItems,
     storageKey,
     defaultFilters,
@@ -109,7 +111,8 @@ export function CrudLayout<T extends { id: string | number }>({
         endpoint || "",
         "", // searchParamName is removed from props, so we pass empty for now
         filters,
-        defaultPageSize
+        defaultPageSize,
+        listParams
     )
 
     // Merge manual and internal states

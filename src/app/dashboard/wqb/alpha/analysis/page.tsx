@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useSearchParams } from "next/navigation"
-import { ArrowLeft, CheckSquare, Loader2, Play, BarChart3 } from "lucide-react"
+import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, CheckSquare, Loader2, Play, BarChart3 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { PageShell } from "@/components/common/page-shell"
@@ -21,6 +21,8 @@ import {
 } from "@/lib/wqb-pnl-profile"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
+import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
+import { type AlphaSort, nextAlphaSort, sortAlphaRows } from "@/lib/wqb-alpha-sort"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
 import { getAlphaRowClassName } from "@/lib/wqb-alpha-color"
@@ -41,6 +43,8 @@ type Alpha = {
     raBlockCount?: number
     ppaBlockCount?: number
     operatorCount?: number
+    distinctOp?: number | null
+    quarterUnusedOperators?: string[] | null
     datafieldCount?: number | null
     diagnostics: AlphaDiagnostics
     pnlProfile?: WqbPnlProfile
@@ -109,6 +113,35 @@ const getStateBadge = (state: number, isPnlValid?: boolean) => {
     return <Badge variant={getStateVariant(state)} className={getStateClassName(state)}>{getStateName(state)}</Badge>
 }
 
+type SortKey =
+    | "id" | "sharpe" | "fitness" | "turnover" | "margin" | "operatorCount" | "distinctOp"
+    | "datafieldCount" | "raBlockCount" | "ppaBlockCount" | "sc" | "pc" | "state"
+
+function SortableHead({ label, sortKey, sort, onSort, className }: {
+    label: string
+    sortKey: SortKey
+    sort: AlphaSort<SortKey>
+    onSort: (key: SortKey) => void
+    className?: string
+}) {
+    const direction = sort?.key === sortKey ? sort.direction : null
+    const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown
+    const ariaSort = direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"
+    return (
+        <TableHead className={className} aria-sort={ariaSort}>
+            <button
+                type="button"
+                onClick={() => onSort(sortKey)}
+                className={`inline-flex items-center gap-1 hover:text-foreground ${direction ? "text-foreground" : ""}`}
+                title="Sort: descending → ascending → default"
+            >
+                {label}
+                <Icon className={`h-3 w-3 ${direction ? "" : "opacity-40"}`} />
+            </button>
+        </TableHead>
+    )
+}
+
 export default function AlphaAnalysisPage() {
     return (
         <React.Suspense fallback={<div className="flex h-[400px] items-center justify-center pt-20"><Loader2 className="h-8 w-8 animate-spin text-muted-foreground" /></div>}>
@@ -136,6 +169,10 @@ function AnalysisContent() {
     const [ancestorId, setAncestorId] = React.useState<string | number | null>(null)
     const [selectedAlphaIds, setSelectedAlphaIds] = React.useState<Array<string | number>>([])
     const [refreshKey, setRefreshKey] = React.useState(0)
+    const [sort, setSort] = React.useState<AlphaSort<SortKey>>(null)
+    const handleSort = React.useCallback((key: SortKey) => setSort((current) => nextAlphaSort(current, key)), [])
+    const pinnedId = ancestorId ?? (alphas[0] && !alphas[0].ancestorId ? alphas[0].id : null)
+    const displayedAlphas = React.useMemo(() => sortAlphaRows(alphas, sort, pinnedId), [alphas, sort, pinnedId])
     const selectedAlphaIdSet = React.useMemo(
         () => new Set(selectedAlphaIds.map((id) => String(id))),
         [selectedAlphaIds],
@@ -190,9 +227,11 @@ function AnalysisContent() {
                 setIsLoading(true)
 
                 const res = lineageOf
-                    ? await apiClient.get(`/quants/wqb/alpha/${lineageOf}/lineage`)
+                    ? await apiClient.get(`/quants/wqb/alpha/${lineageOf}/lineage`, {
+                        params: { includeOperatorUsage: "true" }
+                    })
                     : await apiClient.get(`/quants/wqb/alpha`, {
-                        params: { query: JSON.stringify({ id: { in_: idNumbers } }) }
+                        params: { query: JSON.stringify({ id: { in_: idNumbers } }), includeOperatorUsage: "true" }
                     })
 
                 const responseObject = getJsonObject(res)
@@ -280,45 +319,45 @@ function AnalysisContent() {
                         <BarChart3 className="h-5 w-5 text-blue-500" />
                         Related Alpha Entries
                     </CardTitle>
-                    <CardDescription>{lineageOf ? "Ancestor alpha is pinned as the first row." : "Selected alpha entries."}</CardDescription>
+                    <CardDescription>{lineageOf ? "Ancestor alpha is pinned as the first row. Click a column header to sort." : "Selected alpha entries. Click a column header to sort."}</CardDescription>
                 </CardHeader>
                 <CardContent className="min-w-0 max-w-full p-0">
-                    <Table className="min-w-[2500px]">
+                    <Table className="min-w-[2720px]">
                         <TableHeader>
                             <TableRow className="bg-slate-50/50 dark:bg-slate-800/50">
                                 <TableHead className="w-[52px]"></TableHead>
                                 <TableHead className="w-[96px]">Role</TableHead>
-                                <TableHead className="w-[80px]">ID</TableHead>
+                                <SortableHead label="ID" sortKey="id" sort={sort} onSort={handleSort} className="w-[80px]" />
                                 <TableHead className="w-[120px]">WQB ID</TableHead>
                                 <TableHead className="w-[300px]">Expression</TableHead>
                                 <TableHead className="w-[280px]">Description</TableHead>
                                 <TableHead className="w-[80px] text-center">Region</TableHead>
                                 <TableHead className="w-[100px]">Universe</TableHead>
                                 <TableHead className="w-[70px] text-center">Delay</TableHead>
-                                <TableHead className="text-right">Sharpe</TableHead>
-                                <TableHead className="text-right">Fitness</TableHead>
-                                <TableHead className="text-right">Turn</TableHead>
-                                <TableHead className="text-right">Margin</TableHead>
-                                <TableHead className="text-right">Ops</TableHead>
-                                <TableHead className="w-[140px] text-right">Datafield Count</TableHead>
-                                <TableHead className="w-[96px] text-right">RA Count</TableHead>
-                                <TableHead className="w-[96px] text-right">PPA Count</TableHead>
+                                <SortableHead label="Sharpe" sortKey="sharpe" sort={sort} onSort={handleSort} className="text-right" />
+                                <SortableHead label="Fitness" sortKey="fitness" sort={sort} onSort={handleSort} className="text-right" />
+                                <SortableHead label="Turn" sortKey="turnover" sort={sort} onSort={handleSort} className="text-right" />
+                                <SortableHead label="Margin" sortKey="margin" sort={sort} onSort={handleSort} className="text-right" />
+                                <SortableHead label="Ops" sortKey="operatorCount" sort={sort} onSort={handleSort} className="text-right" />
+                                <SortableHead label="Distinct Ops" sortKey="distinctOp" sort={sort} onSort={handleSort} className="w-[112px] text-right" />
+                                <TableHead className="w-[210px]">Unused ops · this quarter</TableHead>
+                                <SortableHead label="Datafield Count" sortKey="datafieldCount" sort={sort} onSort={handleSort} className="w-[140px] text-right" />
+                                <SortableHead label="RA Count" sortKey="raBlockCount" sort={sort} onSort={handleSort} className="w-[96px] text-right" />
+                                <SortableHead label="PPA Count" sortKey="ppaBlockCount" sort={sort} onSort={handleSort} className="w-[96px] text-right" />
                                 <TableHead className="w-[180px]">Diagnose</TableHead>
                                 <TableHead className="w-[142px] text-right">Recent Flat</TableHead>
                                 <TableHead className="w-[150px]">Annual Sharpe</TableHead>
-                                <TableHead className="text-right">SC</TableHead>
+                                <SortableHead label="SC" sortKey="sc" sort={sort} onSort={handleSort} className="text-right" />
                                 <TableHead className="text-right">PC Est.</TableHead>
-                                <TableHead className="text-right">PC</TableHead>
+                                <SortableHead label="PC" sortKey="pc" sort={sort} onSort={handleSort} className="text-right" />
                                 <TableHead className="w-[110px]">Type</TableHead>
-                                <TableHead className="w-[120px]">State</TableHead>
+                                <SortableHead label="State" sortKey="state" sort={sort} onSort={handleSort} className="w-[120px]" />
                                 <TableHead className="w-[80px]">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {alphas.map((alpha, index) => {
-                                const isAncestor = ancestorId !== null
-                                    ? String(alpha.id) === String(ancestorId)
-                                    : index === 0 && !alpha.ancestorId
+                            {displayedAlphas.map((alpha) => {
+                                const isAncestor = pinnedId !== null && String(alpha.id) === String(pinnedId)
                                 const isQuick = alpha.settings?.simulationMode === "QUICK"
 
                                 return (
@@ -368,6 +407,8 @@ function AnalysisContent() {
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.turnover) || 0).toFixed(4)}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.margin) * 10000 || 0).toFixed(2)}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{Number(alpha.operatorCount) || 0}</TableCell>
+                                        <TableCell className="text-right font-mono text-sm" title="Distinct operations parsed from the expression, including arithmetic and negation; Python is 0">{alpha.distinctOp ?? "-"}</TableCell>
+                                        <TableCell><QuarterUnusedOperators names={alpha.quarterUnusedOperators} /></TableCell>
                                         <TableCell className="text-right font-mono text-sm" title="Distinct input fields parsed from the expression">{alpha.datafieldCount ?? "-"}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.raBlockCount ?? "-"}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.ppaBlockCount ?? "-"}</TableCell>

@@ -49,7 +49,7 @@ function nodes(node) {
   return [node, ...React.Children.toArray(node.props.children).flatMap(nodes)]
 }
 
-function group(saved = {}, templates = {}, normalizeFilters = normalizeAlphaFilters) {
+function group(saved = {}, templates = {}, normalizeFilters = normalizeAlphaFilters, onDraftChange) {
   state = []
   const storage = new Map([
     ["filters", JSON.stringify(saved)],
@@ -66,7 +66,7 @@ function group(saved = {}, templates = {}, normalizeFilters = normalizeAlphaFilt
     cursor = 0
     return nodes(SearchFilterGroup({
       items: [{ key: "wqbTyp", label: "Type" }, SA_OWNERSHIP_FILTER],
-      storageKey: "filters", ...(normalizeFilters === null ? {} : { normalizeFilters }), onSearch: (filters) => searches.push(filters),
+      storageKey: "filters", ...(normalizeFilters === null ? {} : { normalizeFilters }), onSearch: (filters) => searches.push(filters), onDraftChange,
     }))
   }
   const field = (key) => render().find((node) => node.type === DynamicFilter && node.props.label === (key === "wqbTyp" ? "Type" : SA_OWNERSHIP_FILTER.label))
@@ -149,6 +149,19 @@ test("shared filter group remains unchanged without a normalizer", () => {
   const ui = group(saved, {}, null)
   ui.click("Search")
   assert.deepEqual(ui.searches[0], saved)
+})
+
+
+test("draft notifications expose normalized edits, template loads and reset", () => {
+  const drafts = []
+  const ui = group({ wqbTyp: { in: [0] } }, { example: { wqbSaOwnTyp: { in: [1] } } }, normalizeAlphaFilters, filters => drafts.push(filters))
+  ui.field("wqbSaOwnTyp").props.onChange({ in: [2] })
+  assert.deepEqual(drafts.at(-1), { wqbSaOwnTyp: { in: [2] } })
+  assert.equal(ui.searches.length, 0)
+  ui.click("example")
+  assert.deepEqual(drafts.at(-1), { wqbSaOwnTyp: { in: [1] } })
+  ui.click("Reset")
+  assert.deepEqual(drafts.at(-1), {})
 })
 
 

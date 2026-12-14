@@ -18,6 +18,7 @@ This directory is the canonical Harness Engineering record system for `bc-site`.
 - New canonical specs and decisions belong here.
 
 ## Current Core Docs
+- `product-specs/wqb-osmosis.md`: scope portfolio history, point synchronization and explicit plan interactions.
 - `design-docs/api-casing-contract.md`: frontend API field casing and boundary expectations.
 - `standards/dashboard-architecture.md`: dashboard shell, layout, table, detail, and workspace tab architecture.
 - `standards/dashboard-ui.md`: dashboard UI standards.

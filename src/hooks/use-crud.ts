@@ -28,7 +28,8 @@ export function useCrud<T extends { id: string | number }>(
     endpoint: string,
     searchParamName?: string,
     additionalQueries: Record<string, unknown> = {},
-    defaultPageSize: number = 20
+    defaultPageSize: number = 20,
+    listParams?: Record<string, string>
 ) {
     const [search, setSearch] = React.useState("")
     const [debouncedSearch, setDebouncedSearch] = React.useState("")
@@ -47,7 +48,7 @@ export function useCrud<T extends { id: string | number }>(
     }, [debouncedSearch])
 
     const queryParamsString = React.useMemo(() => {
-        const params = new URLSearchParams()
+        const params = new URLSearchParams(listParams)
         const qPayload: Record<string, unknown> = {}
 
         // Attach all hard filters preserving objects like { ge: 10 }
@@ -79,7 +80,7 @@ export function useCrud<T extends { id: string | number }>(
         }
 
         return params.toString()
-    }, [page, pageSize, debouncedSearch, sorts, additionalQueries, searchParamName])
+    }, [page, pageSize, debouncedSearch, sorts, additionalQueries, searchParamName, listParams])
 
     const swrKey = endpoint ? `${endpoint}?${queryParamsString}` : null
 
