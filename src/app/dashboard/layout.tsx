@@ -43,6 +43,7 @@ const NAV_ITEMS: NavItem[] = [
                 children: [
                     { title: "Alpha", href: "/dashboard/wqb/alpha" },
                     { title: "Osmosis", href: "/dashboard/wqb/osmosis" },
+                    { title: "SA 提交规划", href: "/dashboard/wqb/sa-planning" },
                     { title: "Knowledge", href: "/dashboard/wqb/knowledge" },
                 ]
             }
