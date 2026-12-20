@@ -19,10 +19,10 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { formatDateTime } from '@/lib/date-utils'
 import { apiClient } from '@/lib/api'
-import { normalizeCrudListResponse } from '@/lib/crud-response'
 import { getJsonSizeKb } from '@/lib/json-utils'
 import { getProgressPercentFromMessage, getTaskEventProgressPercent } from '@/lib/task-progress'
 import { extractRelatedTaskIds } from '@/lib/task-events'
+import { buildTaskEventPageUrl, getOldestTaskEventId, toTaskEventPage } from '@/lib/task-event-pages'
 
 import { StructuredDataView } from '@/components/common/structured-data-view'
 import { PageShell } from '@/components/common/page-shell'
@@ -74,14 +74,18 @@ export default function TaskDetailPage() {
     } = useTask(parseInt(taskIdParam))
 
     const [task, setTask] = useState<TaskDetailRecord | null>(null)
+    const [olderEventsRemaining, setOlderEventsRemaining] = useState(0)
+    const [loadingOlderEvents, setLoadingOlderEvents] = useState(false)
 
     const fetchTask = useCallback(async () => {
+        const taskId = parseInt(taskIdParam)
         const [taskRes, eventsRes] = await Promise.all([
             apiClient.get(`/sys/tasks/${taskIdParam}`),
-            apiClient.get(`/sys/tasks/${taskIdParam}/events`)
+            apiClient.get(buildTaskEventPageUrl(taskId))
         ])
         const t = taskRes as unknown as TaskDetailRecord
-        const evs = normalizeCrudListResponse<TaskEventRecord>(eventsRes)
+        const { events: evs, olderRemaining } = toTaskEventPage(eventsRes)
+        setOlderEventsRemaining(olderRemaining)
         const lastEvent = evs[evs.length - 1]
         const lastEventProgress = lastEvent
             ? getTaskEventProgressPercent(lastEvent)
@@ -115,6 +119,23 @@ export default function TaskDetailPage() {
     }, [task, status, progress, snapshot, error])
 
     const displayEvents = useMemo(() => events as TaskEventRecord[], [events])
+
+    const loadOlderEvents = useCallback(async () => {
+        const taskId = parseInt(taskIdParam)
+        const oldestEventId = getOldestTaskEventId(displayEvents)
+        if (oldestEventId === undefined) return
+        setLoadingOlderEvents(true)
+        try {
+            const res = await apiClient.get(buildTaskEventPageUrl(taskId, oldestEventId))
+            const page = toTaskEventPage(res)
+            setInitialState(taskId, { events: page.events })
+            setOlderEventsRemaining(page.olderRemaining)
+        } catch (err) {
+            console.error("Failed to load older task events:", err)
+        } finally {
+            setLoadingOlderEvents(false)
+        }
+    }, [taskIdParam, displayEvents, setInitialState])
     const relatedTaskIds = useMemo(
         () => extractRelatedTaskIds(displayTask?.result),
         [displayTask?.result],
@@ -301,19 +322,36 @@ export default function TaskDetailPage() {
                                     <ActivityIcon className="h-4 w-4 text-primary" />
                                     <h2 className="text-sm font-black uppercase tracking-widest opacity-80">Execution Roadmap</h2>
                                 </div>
-                                <span className="text-[10px] font-mono opacity-40">{displayEvents.length} audit points</span>
+                                <span className="text-[10px] font-mono opacity-40">
+                                    {displayEvents.length} audit points
+                                    {olderEventsRemaining > 0 ? ` (+${olderEventsRemaining} older)` : ''}
+                                </span>
                             </div>
                                                        <ScrollArea className="h-[calc(100vh-250px)] min-h-[400px] border rounded-3xl bg-muted/5 relative">
                                 <div className="p-8 relative">
                                     <div className="absolute left-[39px] top-8 bottom-8 w-px bg-muted/50" />
                                     <div className="space-y-2">
+                                        {olderEventsRemaining > 0 && displayEvents.length > 0 ? (
+                                            <div className="relative flex justify-center pb-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={loadingOlderEvents}
+                                                    onClick={loadOlderEvents}
+                                                    className="rounded-full text-xs"
+                                                >
+                                                    {loadingOlderEvents ? <Loader2Icon className="mr-1.5 h-3 w-3 animate-spin" /> : null}
+                                                    Load older events ({olderEventsRemaining} more)
+                                                </Button>
+                                            </div>
+                                        ) : null}
                                         {displayEvents.length === 0 ? (
                                             <div className="py-20 text-center italic text-xs text-muted-foreground">
                                                 Waiting for orchestration heartbeat...
                                             </div>
                                         ) : (
                                             displayEvents.map((event: TaskEventRecord, idx: number) => (
-                                                <div key={event.eventId ?? `${event.type}-${idx}-${event.timestamp}`} className="relative group animate-in slide-in-from-left-4 duration-500" style={{ animationDelay: `${idx * 40}ms` }}>
+                                                <div key={event.eventId ?? `${event.type}-${idx}-${event.timestamp}`} className="relative group animate-in slide-in-from-left-4 duration-500" style={{ animationDelay: `${Math.min(idx, 10) * 40}ms` }}>
                                                     <TaskEventViewer event={event} />
                                                 </div>
                                             ))
