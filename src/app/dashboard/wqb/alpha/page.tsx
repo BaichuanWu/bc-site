@@ -31,13 +31,15 @@ import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-
 import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { PcManualEdit } from "@/components/alpha/pc-manual-edit"
 import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
+import { DatafieldCountWithUnused } from "@/components/alpha/datafield-count-with-unused"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
 import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
-const alphaListParams = { includeCategoryActivity: "true", includeOperatorUsage: "true" }
+const alphaListParams = { includeCategoryActivity: "true", includeOperatorUsage: "true", includeDatafieldUsage: "true" }
 
 type Alpha = {
     quarterUnusedOperators?: string[] | null
+    quarterUnusedDatafields?: string[] | null
     categoryActivity?: {
         categories: { id: string, name: string, quarterCount: number | null }[]
         missingFields: string[]
@@ -403,7 +405,7 @@ export default function AlphaPage() {
             title: "Datafield Count",
             width: 140,
             align: 'right',
-            render: (val) => <span title="Distinct input fields parsed from the expression">{val == null ? "-" : String(val)}</span>,
+            render: (val, { quarterUnusedDatafields: unused }) => <DatafieldCountWithUnused count={val as number | null | undefined} unused={unused} />,
         },
         { key: "raBlockCount", title: "RA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
         { key: "ppaBlockCount", title: "PPA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },

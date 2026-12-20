@@ -22,6 +22,7 @@ import {
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
 import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
+import { DatafieldCountWithUnused } from "@/components/alpha/datafield-count-with-unused"
 import { type AlphaSort, nextAlphaSort, sortAlphaRows } from "@/lib/wqb-alpha-sort"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
@@ -45,6 +46,7 @@ type Alpha = {
     operatorCount?: number
     distinctOp?: number | null
     quarterUnusedOperators?: string[] | null
+    quarterUnusedDatafields?: string[] | null
     datafieldCount?: number | null
     diagnostics: AlphaDiagnostics
     pnlProfile?: WqbPnlProfile
@@ -228,10 +230,10 @@ function AnalysisContent() {
 
                 const res = lineageOf
                     ? await apiClient.get(`/quants/wqb/alpha/${lineageOf}/lineage`, {
-                        params: { includeOperatorUsage: "true" }
+                        params: { includeOperatorUsage: "true", includeDatafieldUsage: "true" }
                     })
                     : await apiClient.get(`/quants/wqb/alpha`, {
-                        params: { query: JSON.stringify({ id: { in_: idNumbers } }), includeOperatorUsage: "true" }
+                        params: { query: JSON.stringify({ id: { in_: idNumbers } }), includeOperatorUsage: "true", includeDatafieldUsage: "true" }
                     })
 
                 const responseObject = getJsonObject(res)
@@ -409,7 +411,7 @@ function AnalysisContent() {
                                         <TableCell className="text-right font-mono text-sm">{Number(alpha.operatorCount) || 0}</TableCell>
                                         <TableCell className="text-right font-mono text-sm" title="Distinct operations parsed from the expression, including arithmetic and negation; Python is 0">{alpha.distinctOp ?? "-"}</TableCell>
                                         <TableCell><QuarterUnusedOperators names={alpha.quarterUnusedOperators} /></TableCell>
-                                        <TableCell className="text-right font-mono text-sm" title="Distinct input fields parsed from the expression">{alpha.datafieldCount ?? "-"}</TableCell>
+                                        <TableCell className="text-right text-sm"><DatafieldCountWithUnused count={alpha.datafieldCount} unused={alpha.quarterUnusedDatafields} /></TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.raBlockCount ?? "-"}</TableCell>
                                         <TableCell className="text-right font-mono text-sm">{alpha.ppaBlockCount ?? "-"}</TableCell>
                                         <TableCell>
