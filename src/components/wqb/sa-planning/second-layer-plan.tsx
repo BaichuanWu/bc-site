@@ -1,9 +1,12 @@
+import * as React from "react"
 import { DataTable, type Column } from "@/components/common/data-table"
-import { planningReason, type SAPlanCandidate, type SAProtectionCheck, type SASecondLayerPlan, type SASecondRegionPlan } from "@/lib/wqb-sa-planning"
+import { planningReason, protectionChecks, type SAPlanCandidate, type SAProtectionCheck, type SASecondLayerPlan, type SASecondRegionPlan } from "@/lib/wqb-sa-planning"
 import { CorrelationMatrix } from "./correlation-matrix"
 import { metrics, sequenceColumns } from "./plan-columns"
 
 type ImpactRow = SAProtectionCheck & { id: string }
+/** Rendering every first-layer x second-layer pair would freeze large plans. */
+const PROTECTION_ROW_LIMIT = 500
 const impactColumns: Column<ImpactRow>[] = [
   { key: "alphaId", title: "第二层本地 ID" }, { key: "wqbAlphaId", title: "第二层平台 ID" },
   { key: "protectedAlphaId", title: "第一层本地 ID" }, { key: "protectedWqbAlphaId", title: "第一层平台 ID" },
@@ -39,8 +42,9 @@ function SecondRegionPlan({ group, pcMax }: { group: SASecondRegionPlan; pcMax: 
     { key: "selection", title: "本次共同集合", render: (_, r) => selected.has(r.id) ? "入选" : "未入选" },
     { key: "reasons", title: "原因", render: (_, r) => r.reasons.length ? r.reasons.map(planningReason).join("；") : "通过" },
   ]
-  const impacts = group.protectionChecks.map(check => ({ ...check, id: `${check.alphaId}:${check.protectedAlphaId}` }))
+  const impacts = React.useMemo(() => protectionChecks(group).map(check => ({ ...check, id: `${check.alphaId}:${check.protectedAlphaId}` })), [group])
   const blocked = impacts.filter(check => check.status !== "unchanged")
+  const shownBlocked = blocked.slice(0, PROTECTION_ROW_LIMIT)
   return <section aria-label={`${group.region} 第二层方案`} className="min-w-0 space-y-4 rounded-lg border p-4">
     <h3 className="text-lg font-semibold">{group.region} 第二层 · 单独安全 {group.safeCount} 个 · {group.optimizerStatus === "BOUNDED" ? "当前共同可行" : "最多共同保留"} {group.selectedCount} 个</h3>
     {group.optimizerStatus === "BOUNDED" && <p className="text-sm">本组尚未证明最优，数量上界 {group.countUpperBound}。</p>}
@@ -53,12 +57,13 @@ function SecondRegionPlan({ group, pcMax }: { group: SASecondRegionPlan; pcMax: 
       <DataTable items={group.firstLayerAfterSecond} columns={protectedColumns} />
     </div>
     {blocked.length > 0 && <div className="space-y-3"><h4 className="font-semibold">不能提前提交的跨层影响</h4>
-      <DataTable items={blocked} columns={impactColumns} rowClassName={row => row.status === "increase" ? "bg-red-50 dark:bg-red-950/40" : "bg-amber-50 dark:bg-amber-950/40"} />
+      {blocked.length > shownBlocked.length && <p role="status" className="text-sm">共 {blocked.length} 对跨层影响，仅显示前 {shownBlocked.length} 对；每个候选的阻断原因见上方候选表。</p>}
+      <DataTable items={shownBlocked} columns={impactColumns} rowClassName={row => row.status === "increase" ? "bg-red-50 dark:bg-red-950/40" : "bg-amber-50 dark:bg-amber-950/40"} />
     </div>}
-    {impacts.length > 0 && <details className="space-y-3"><summary className="cursor-pointer text-sm">全部跨层保护检查（{impacts.length} 对）</summary><DataTable items={impacts} columns={impactColumns} /></details>}
+    {impacts.length > 0 && impacts.length <= PROTECTION_ROW_LIMIT && <details className="space-y-3"><summary className="cursor-pointer text-sm">全部跨层保护检查（{impacts.length} 对）</summary><DataTable items={impacts} columns={impactColumns} /></details>}
     <div className="space-y-3"><h4 className="font-semibold">{group.region} 第二层两两相关性矩阵</h4>
       <p className="text-xs text-muted-foreground">按第二层 PC 上限标色；跨层保护以第一层为目标、第二层为已提交对象，是否通过见上方检查，不能仅凭本矩阵绿色判断。</p>
-      <CorrelationMatrix region={`${group.region} 第二层`} candidates={group.candidates} pairs={group.pairs} pcMax={pcMax} />
+      <CorrelationMatrix region={`${group.region} 第二层`} candidates={group.candidates} matrix={group.matrix} sequenceIds={group.sequence.map(step => step.id)} pcMax={pcMax} />
     </div>
     {group.evidenceErrors.length > 0 && <p role="alert" className="text-sm">第二层 PnL 证据不可用：{group.evidenceErrors.map(error => `${error.id} (${error.reason})`).join("；")}</p>}
   </section>

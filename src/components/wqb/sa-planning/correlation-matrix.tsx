@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import type { SAPlanCandidate, SAPlanPair } from "@/lib/wqb-sa-planning"
-import { buildSACorrelationMatrix, type SACorrelationCell } from "@/lib/wqb-sa-correlation"
+import type { SAEvidenceMatrix, SAPlanCandidate } from "@/lib/wqb-sa-planning"
+import { buildSACorrelationMatrix, displayAxes, SA_MATRIX_DISPLAY_LIMIT, type SACorrelationCell } from "@/lib/wqb-sa-correlation"
 
 const styles: Record<SACorrelationCell["status"], string> = {
   conflict: "bg-red-100 font-semibold text-red-800 dark:bg-red-950/70 dark:text-red-200",
@@ -15,15 +15,23 @@ const labels: Record<SACorrelationCell["status"], string> = {
 }
 const alphaName = (candidate: SAPlanCandidate) => candidate.wqbAlphaId || `#${candidate.id}`
 
-export function CorrelationMatrix({ region, candidates, pairs, pcMax }: {
-  region: string; candidates: SAPlanCandidate[]; pairs: SAPlanPair[]; pcMax: number
+export function CorrelationMatrix({ region, candidates, matrix, sequenceIds, pcMax }: {
+  region: string; candidates: SAPlanCandidate[]; matrix: SAEvidenceMatrix; sequenceIds: number[]; pcMax: number
 }) {
   // Include compatibility-excluded candidates, but not invalid metric/identity rows.
-  const axes = React.useMemo(() => candidates.filter(candidate => candidate.reasons.every(reason => ["not_in_selected_set", "first_layer_pc_would_increase", "first_layer_correlation_unknown"].includes(reason))), [candidates])
-  const cells = React.useMemo(() => buildSACorrelationMatrix(axes.map(candidate => candidate.id), pairs, pcMax), [axes, pairs, pcMax])
-  if (!axes.length) return <p className="text-sm text-muted-foreground">暂无可比较的候选。</p>
+  const comparable = React.useMemo(() => candidates.filter(candidate => candidate.reasons.every(reason => ["not_in_selected_set", "first_layer_pc_would_increase", "first_layer_correlation_unknown"].includes(reason))), [candidates])
+  // Large cohorts would render one cell per pair; show the recommended sequence instead.
+  const { axes, truncated } = React.useMemo(() => {
+    const byId = new Map(comparable.map(candidate => [candidate.id, candidate]))
+    const shown = displayAxes(comparable.map(candidate => candidate.id), sequenceIds.filter(id => byId.has(id)))
+    return { axes: shown.ids.map(id => byId.get(id)!), truncated: shown.truncated }
+  }, [comparable, sequenceIds])
+  const cells = React.useMemo(() => buildSACorrelationMatrix(axes.map(candidate => candidate.id), matrix, pcMax), [axes, matrix, pcMax])
+  if (!comparable.length) return <p className="text-sm text-muted-foreground">暂无可比较的候选。</p>
 
   return <div className="min-w-0 space-y-3">
+    {truncated && <p role="status" className="text-sm">可比较候选 {comparable.length} 个，超过 {SA_MATRIX_DISPLAY_LIMIT} 个，完整矩阵不在页面展开；下方仅显示推荐顺序中的 {axes.length} 个。未入选原因见候选表。</p>}
+    {!axes.length && <p className="text-sm text-muted-foreground">推荐顺序为空，没有可展示的矩阵。</p>}
     <div className="flex flex-wrap gap-3 text-xs" aria-label="相关性矩阵图例">
       <span className="rounded border bg-red-100 px-2 py-1 text-red-800 dark:bg-red-950/70 dark:text-red-200">超限：≥ {pcMax}</span>
       <span className="rounded border bg-emerald-50 px-2 py-1 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">低于上限：&lt; {pcMax}</span>

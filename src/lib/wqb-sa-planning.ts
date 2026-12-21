@@ -1,6 +1,6 @@
 export type SAPlanningDefaults = {
   version: number; states: number[]; sharpeMin: number; fitnessMin: number; pc: number
-  maxCandidates: number; searchNodeBudget: number; inventoryLimit: number
+  maxCandidates: number | null; searchNodeBudget: number; inventoryLimit: number | null
 }
 export type SAPlanCandidate = {
   id: number; wqbAlphaId: string | null; region: string; delay: number; universe: string; state: number; sharpe: number | null; fitness: number | null
@@ -9,10 +9,13 @@ export type SAPlanCandidate = {
 }
 export type SAPlanStep = SAPlanCandidate & { order: number; regionOrder: number; hypotheticalPc: number }
 export type SAPlanPair = { alphaId: number; peerAlphaId: number; correlation: number | null }
+/** Directed evidence: values[row][column] is row target after column peer; null is unknown. */
+export type SAEvidenceMatrix = { ids: number[]; values: (number | null)[][] }
+export type SAProtectionMatrix = { targetIds: number[]; peerIds: number[]; values: (number | null)[][] }
 export type SARegionPlan = {
   region: string; eligibleCount: number; selectedCount: number; countUpperBound: number
   optimizerStatus: string; sequence: SAPlanStep[]; candidates: SAPlanCandidate[]
-  pairs: SAPlanPair[]; evidenceErrors: { id: number; reason: string }[]
+  matrix: SAEvidenceMatrix; evidenceErrors: { id: number; reason: string }[]
 }
 export type SAPlanningThresholds = { sharpeMin: number; fitnessMin: number; pc: number; sc?: number | null }
 export type SAProtectionCheck = {
@@ -22,7 +25,7 @@ export type SAProtectionCheck = {
 }
 export type SASecondRegionPlan = SARegionPlan & {
   safeCount: number; safeCandidateIds: number[]; protectedIds: number[]
-  protectionChecks: SAProtectionCheck[]
+  protectionMatrix: SAProtectionMatrix
   firstLayerAfterSecond: { id: number; wqbAlphaId: string | null; platformPc: number; hypotheticalPc: number }[]
 }
 export type SASecondLayerPlan = {
@@ -35,7 +38,7 @@ export type SAPlan = {
   startedAt: string; completedAt: string; policyVersion: number
   inventoryCount: number; baselineIds: number[]; eligibleCount: number; selectedCount: number
   countUpperBound: number; optimizerStatus: string; groups: SARegionPlan[]; sequence: SAPlanStep[]
-  candidates: SAPlanCandidate[]; pairs: SAPlanPair[]; evidenceErrors: { id: number; reason: string }[]
+  candidates: SAPlanCandidate[]; evidenceErrors: { id: number; reason: string }[]
   secondLayer?: SASecondLayerPlan
 }
 const reasons = new Map<string, string>([
@@ -100,4 +103,21 @@ export function saPlanningInput(filters: Record<string, import("@/components/com
     universe: optionalText("universe"), batchNo: optionalText("batchNo"),
     ...(secondLayer ? { secondLayer } : {}),
     ...(ownershipClause ? { wqbSaOwnTyp: ownership as number[] } : {}) }
+}
+
+/** Per-pair protection rows derived from the protection matrix (peer-major order). */
+export function protectionChecks(group: SASecondRegionPlan): SAProtectionCheck[] {
+  const first = new Map(group.firstLayerAfterSecond.map(row => [row.id, row]))
+  const early = new Map(group.candidates.map(candidate => [candidate.id, candidate]))
+  const { targetIds, peerIds, values } = group.protectionMatrix
+  return peerIds.flatMap((peer, column) => targetIds.map((target, row) => {
+    const protectedRow = first.get(target)
+    const platformPc = protectedRow?.platformPc ?? 0
+    const raw = values[row]?.[column]
+    const correlation = raw != null && Number.isFinite(raw) ? raw : null
+    const hypotheticalPc = correlation === null ? null : Math.max(platformPc, correlation)
+    const status: SAProtectionCheck["status"] = hypotheticalPc === null ? "unknown" : hypotheticalPc > platformPc ? "increase" : "unchanged"
+    return { alphaId: peer, wqbAlphaId: early.get(peer)?.wqbAlphaId ?? null, protectedAlphaId: target,
+      protectedWqbAlphaId: protectedRow?.wqbAlphaId ?? null, platformPc, correlation, hypotheticalPc, status }
+  }))
 }

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { SearchFilterGroup, type SearchFilterItem, type FilterClause } from "@/components/common/query-filters"
 import { SA_OWNERSHIP_FILTER } from "@/lib/wqb-alpha-filters"
 import { WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
-import { apiClient, fetcher } from "@/lib/api"
+import { fetcher } from "@/lib/api"
 import { errorText } from "@/lib/wqb-osmosis"
 import { saPlanningInput, type SAPlanningDefaults, type SAPlan, type SARegionPlan } from "@/lib/wqb-sa-planning"
 import { candidateColumns, sequenceColumns } from "./plan-columns"
@@ -17,6 +17,8 @@ import { SecondLayerPlan } from "./second-layer-plan"
 import { Checkbox } from "@/components/ui/checkbox"
 import { CorrelationMatrix } from "./correlation-matrix"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
+import { useSAPlanningTask } from "@/hooks/use-sa-planning-task"
+import { Progress } from "@/components/ui/progress"
 
 export function SAPlanningDashboard() {
   useWorkspaceTabTitle("/dashboard/wqb/sa-planning", "SA 提交规划")
@@ -30,7 +32,6 @@ export function SAPlanningDashboard() {
 function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
   const [result, setResult] = React.useState<SAPlan | null>(null)
   const [secondLayerEnabled, setSecondLayerEnabled] = React.useState(false)
-  const [busy, setBusy] = React.useState(false)
   const [error, setError] = React.useState("")
   const initialFilters = React.useMemo<Record<string, FilterClause>>(() => ({
     sharpe: { gt: defaults.sharpeMin }, fitness: { gt: defaults.fitnessMin }, pc: { lt: defaults.pc },
@@ -38,18 +39,21 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
   }), [defaults])
   const [appliedPcMax, setAppliedPcMax] = React.useState(defaults.pc)
   const clearResult = () => { setResult(null); setError("") }
+  const task = useSAPlanningTask((plan, request) => {
+    if (plan.correlationSemanticsVersion !== 2 || !plan.groups.every(group => group.matrix)) {
+      setError("当前服务未返回有方向相关性矩阵方案，请更新服务后重新计算。")
+      return
+    }
+    setAppliedPcMax(request.pc)
+    setResult(plan)
+  }, setError)
+  const busy = task.progress !== null
   const calculate = async (filters: Record<string, FilterClause>) => {
     if (busy) return
     clearResult()
     try {
-      const request = saPlanningInput(filters, secondLayerEnabled)
-      setBusy(true)
-      const response = await apiClient.post("/quants/wqb/sa-planning/preview", request, { timeout: 0 }) as unknown as SAPlan
-      if (response.correlationSemanticsVersion !== 2) throw new Error("当前服务未返回有方向相关性方案，请更新服务后重新计算。")
-      setAppliedPcMax(request.pc)
-      setResult(response)
+      await task.start(saPlanningInput(filters, secondLayerEnabled))
     } catch (cause) { setError(cause instanceof Error && !('response' in cause) ? cause.message : errorText(cause)) }
-    finally { setBusy(false) }
   }
   const fields: SearchFilterItem[] = [
     { key: "region", label: "Region", type: "text", options: WQB_REGION_OPTIONS },
@@ -84,8 +88,12 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
       <SearchFilterGroup items={fields} initialFilters={initialFilters} storageKey="sa-planning-filters"
         onDraftChange={clearResult} onSearch={filters => void calculate(filters)} />
     </fieldset>
-    {busy && <p role="status">正在补全组内相关性并计算方案…</p>}
-    <p className="text-xs text-muted-foreground">仅查询已回测 SA。PC=0 或未知指标不达标；未知相关性不能共同入选。每个 Region 两层合计最多规划 {defaults.maxCandidates} 个达标候选。只计算方案，不提交。</p>
+    {task.progress && <div role="status" className="space-y-2 rounded-lg border p-4">
+      <div className="flex justify-between text-sm"><span>{task.progress.message}</span><span>{task.progress.percent}%</span></div>
+      <Progress value={task.progress.percent} aria-label="SA 规划进度" />
+      <p className="text-xs text-muted-foreground">后台任务 #{task.progress.taskId}：缺少 PnL 时会先从平台拉取，拉取完自动继续计算并显示结果。离开或刷新页面不会中断任务，回到本页会继续显示进度。</p>
+    </div>}
+    <p className="text-xs text-muted-foreground">仅查询已回测 SA。PC=0 或未知指标不达标；未知相关性不能共同入选。{defaults.maxCandidates != null ? `每个 Region 两层合计最多规划 ${defaults.maxCandidates} 个达标候选。` : "候选数量不设上限，规模大时只展示推荐顺序的相关性矩阵。"}只计算方案，不提交。</p>
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {result && <>
       {result.secondLayer && <SecondLayerPlan plan={result.secondLayer} />}
@@ -118,7 +126,7 @@ function RegionPlan({ group, pcMax }: { group: SARegionPlan; pcMax: number }) {
       <DataTable items={group.candidates} columns={candidateColumns} />
     </div>
     <div className="space-y-3"><h3 className="font-semibold">{group.region} 两两相关性矩阵</h3>
-      <CorrelationMatrix region={group.region} candidates={group.candidates} pairs={group.pairs} pcMax={pcMax} />
+      <CorrelationMatrix region={group.region} candidates={group.candidates} matrix={group.matrix} sequenceIds={group.sequence.map(step => step.id)} pcMax={pcMax} />
       {group.evidenceErrors.length > 0 && <p role="alert" className="text-sm">PnL 证据不可用：{group.evidenceErrors.map(error => `${error.id} (${error.reason})`).join("；")}</p>}
     </div>
   </section>

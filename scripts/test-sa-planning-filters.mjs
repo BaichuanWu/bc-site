@@ -7,7 +7,7 @@ const source = fs.readFileSync(new URL("../src/lib/wqb-sa-planning.ts", import.m
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 const module = { exports: {} }
 new Function("exports", "module", compiled)(module.exports, module)
-const { saPlanningInput } = module.exports
+const { saPlanningInput, protectionChecks } = module.exports
 const filters = () => ({ region: { in: ["ASI"] }, delay: { eq: 1 }, sharpe: { gt: 5 }, fitness: { gt: 5 }, pc: { lt: 0.5 } })
 
 test("Alpha-style required controls map to strict planning requirements", () => {
@@ -90,4 +90,18 @@ test("invalid SC bounds or operators fail validation", () => {
   }
   const values = { ...filters(), secondSharpe: { gt: 4 }, secondFitness: { gt: 4 }, secondPc: { lt: .7 }, secondSc: { lt: 2 } }
   assert.throws(() => saPlanningInput(values, true), /第二层 SC/)
+})
+
+test("protection rows derive from the protected-target by early-peer matrix", () => {
+  const group = {
+    candidates: [{ id: 2, wqbAlphaId: "W2" }, { id: 3, wqbAlphaId: "W3" }],
+    firstLayerAfterSecond: [{ id: 1, wqbAlphaId: "W1", platformPc: .3, hypotheticalPc: .3 }],
+    protectionMatrix: { targetIds: [1], peerIds: [2, 3], values: [[.45, null]] },
+  }
+  assert.deepEqual(protectionChecks(group), [
+    { alphaId: 2, wqbAlphaId: "W2", protectedAlphaId: 1, protectedWqbAlphaId: "W1", platformPc: .3, correlation: .45, hypotheticalPc: .45, status: "increase" },
+    { alphaId: 3, wqbAlphaId: "W3", protectedAlphaId: 1, protectedWqbAlphaId: "W1", platformPc: .3, correlation: null, hypotheticalPc: null, status: "unknown" },
+  ])
+  group.protectionMatrix.values = [[.3, .1]]
+  assert.deepEqual(protectionChecks(group).map(row => row.status), ["unchanged", "unchanged"])
 })
