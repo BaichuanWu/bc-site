@@ -13,7 +13,8 @@ const FAILED_STATES = new Set([15, 30])
 
 export type SAPlanningProgress = { taskId: number; percent: number; message: string }
 type StoredTask = { taskId: number; request: SAPlanningInput }
-type TaskRow = { state: number; progress?: number | null; message?: string | null; errorLog?: string | null }
+type TaskRow = { state: number; progress?: number | null; errorLog?: string | null }
+type TaskEvent = { message?: string | null; progress?: number | null }
 
 function readStored(): StoredTask | null {
   try {
@@ -51,10 +52,17 @@ export function useSAPlanningTask(onPlan: (plan: SAPlan, request: SAPlanningInpu
         }
         if (FAILED_STATES.has(task.state)) {
           stop()
-          handlers.current.onError(task.errorLog || task.message || "规划任务失败，请重新计算。")
+          handlers.current.onError(task.errorLog || "规划任务失败，请重新计算。")
           return
         }
-        setProgress({ taskId: stored.taskId, percent: task.progress ?? 0, message: task.message || "排队中…" })
+        // Stage text ("EUR 读取 PnL x/N") lives only on task events, not the task row.
+        const events = await apiClient.get(`/sys/tasks/${stored.taskId}/events`, { params: { limit: 1, sort: "-id" } }) as unknown as { items?: TaskEvent[] }
+        const latest = events.items?.[0]
+        setProgress({
+          taskId: stored.taskId,
+          percent: latest?.progress ?? task.progress ?? 0,
+          message: latest?.message || (task.state === 10 ? "计算中…" : "排队中…"),
+        })
       } catch (cause) {
         stop()
         handlers.current.onError(errorText(cause))
