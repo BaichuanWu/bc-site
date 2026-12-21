@@ -224,6 +224,26 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
                         </DropdownMenuItem>
                     )}
 
+                    {isSimulated && (
+                        <DropdownMenuItem
+                            onClick={async () => {
+                                await runNamedTask(
+                                    "update_alpha_sc_task",
+                                    { kwargs: { query: { id: alpha.id } } },
+                                    {
+                                        fallbackSuccessMessage: "Query SC task created",
+                                        errorMessage: "Failed to query sc",
+                                        onTaskCompleted: async () => {
+                                            await onSuccess?.()
+                                        },
+                                    }
+                                )
+                            }}
+                        >
+                            <Search className="mr-2 h-4 w-4" /> Query SC
+                        </DropdownMenuItem>
+                    )}
+
                     {!isSubmitted && isSimulated && (
                         <DropdownMenuItem
                             onClick={() => handleAction(

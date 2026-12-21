@@ -202,6 +202,18 @@ export default function AlphaPage() {
         )
     }
 
+    const handleBatchUpdateSc = async () => {
+        await runNamedTask(
+            "update_alpha_sc_task",
+            { kwargs: { query: currentFilters } },
+            {
+                fallbackSuccessMessage: "SC update task started",
+                errorMessage: "Failed to start SC update",
+                onTaskCompleted: refreshAlphaList,
+            }
+        )
+    }
+
     const handleBatchCalcPnl = async () => {
         await runNamedTask(
             "calc_pnl_score_by_query",
@@ -529,6 +541,9 @@ export default function AlphaPage() {
                     </Button>
                     <Button variant="outline" onClick={handleBatchUpdatePc} disabled={!hasActiveQuery}>
                         <RefreshCcw className="mr-2 h-4 w-4" /> Update PC by Query
+                    </Button>
+                    <Button variant="outline" onClick={handleBatchUpdateSc} disabled={!hasActiveQuery}>
+                        <RefreshCcw className="mr-2 h-4 w-4" /> Update SC by Query
                     </Button>
                 </>
             }
