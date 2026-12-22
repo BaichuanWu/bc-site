@@ -20,16 +20,29 @@ export type OsmosisMember = {
 }
 
 export type AllocationHistoryReceipt =
-  | { status: "recorded"; source: "page_read" | "full_read"; observation: string; versionId: number; newVersion: boolean; recordDate: string }
+  | {
+      status: "recorded"
+      source: "page_read" | "full_read"
+      observation: "created" | "updated" | "refreshed" | "kept_newer" | "kept_before_lock"
+      recordDate: string
+      changedFromPreviousDay: boolean
+    }
   | { status: "failed"; error: string }
 
-/** One-line Chinese summary of where the sync's allocation read went in the history. */
+const KEPT_TEXT: Record<string, string> = {
+  kept_newer: "当日已有更新的读取，未覆盖",
+  kept_before_lock: "周日锁定前的读取已保留，未覆盖",
+}
+
+/** One-line Chinese summary of where the sync's allocation read went in the per-day history. */
 export function allocationHistoryText(receipt: AllocationHistoryReceipt | undefined): string {
   if (!receipt) return ""
   if (receipt.status === "failed") return `分配历史未保存：${receipt.error}`
-  const version = receipt.newVersion ? `新版本 #${receipt.versionId}` : `版本 #${receipt.versionId}（未变化）`
   const read = receipt.source === "full_read" ? "（已补读全部区域）" : ""
-  return `分配历史 ${receipt.recordDate} 已保存 · ${version}${read}`
+  const kept = KEPT_TEXT[receipt.observation]
+  if (kept) return `分配历史 ${receipt.recordDate} · ${kept}${read}`
+  const change = receipt.changedFromPreviousDay ? "较前一日有变化" : "与前一日相同"
+  return `分配历史 ${receipt.recordDate} 已保存 · ${change}${read}`
 }
 
 export type SyncReceipt = {
