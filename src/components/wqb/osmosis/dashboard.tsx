@@ -11,7 +11,7 @@ import { apiClient, fetcher } from "@/lib/api"
 import { formatDateTime } from "@/lib/date-utils"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
 import { AnnualSharpes, RecentFlatPeriod } from "@/components/alpha/pnl-profile-cell"
-import { errorText, numberText, percentText, scopeKey, type OsmosisMember, type OsmosisOverview, type OsmosisReplay, type SyncReceipt } from "@/lib/wqb-osmosis"
+import { allocationHistoryText, errorText, numberText, percentText, scopeKey, type OsmosisMember, type OsmosisOverview, type OsmosisReplay, type SyncReceipt } from "@/lib/wqb-osmosis"
 import { AlphaDetail } from "./alpha-detail"
 import { PlanDialog } from "./plan-dialog"
 import { ReplayPanel } from "./replay-panel"
@@ -65,7 +65,7 @@ export function OsmosisDashboard() {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1.5"><Database className="size-3.5" />本地缓存</span><span>读取于 {data ? formatDateTime(data.readAt) : "—"}</span><span>刷新仅重读缓存；同步读取平台并校正本地，不更改分配。</span></div>
     {error && <p role="alert" className="rounded-lg border border-destructive/30 p-4 text-sm text-destructive">组合读取失败，请刷新重试。</p>}
     {syncError && <p role="alert" className="text-sm text-destructive">同步失败：{syncError}</p>}
-    {syncResult && <div role="status" className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-sm">{syncResult.status === "verified" ? "同步已验证" : "同步覆盖不完整"} · 匹配 {syncResult.localSync.matchedAlphas} 个 Alpha · 更新 {syncResult.localSync.updatedRecords} 条本地记录 · 平台点数写入 {syncResult.platformUpdates} 次。{syncResult.receiptSaved === false && " 同步时间回执未保存。"}</div>}
+    {syncResult && <div role="status" className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-sm">{syncResult.status === "verified" ? "同步已验证" : "同步覆盖不完整"} · 匹配 {syncResult.localSync.matchedAlphas} 个 Alpha · 更新 {syncResult.localSync.updatedRecords} 条本地记录 · 平台点数写入 {syncResult.platformUpdates} 次。{syncResult.receiptSaved === false && " 同步时间回执未保存。"}{syncResult.allocationHistory && <span className={syncResult.allocationHistory.status === "failed" ? "block text-destructive" : "block text-muted-foreground"}>{allocationHistoryText(syncResult.allocationHistory)}</span>}</div>}
     {isLoading && <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="h-32 animate-pulse rounded-xl border bg-muted/20" />)}</div>}
     <div role="group" aria-label="Region 和 Delay 组合" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{scopes.map(s => <button key={scopeKey(s)} aria-pressed={selected === s} onClick={() => setSelection(scopeKey(s))} className={`rounded-xl border p-4 text-left transition-colors hover:border-sky-500/60 ${selected === s ? "border-sky-500 bg-sky-500/5 ring-1 ring-sky-500/20" : "bg-card"}`}>
       <div className="flex items-center justify-between"><span className="font-semibold tracking-wide">{s.region}</span><Badge variant="secondary">Delay {s.delay}</Badge></div>

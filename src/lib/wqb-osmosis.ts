@@ -19,6 +19,19 @@ export type OsmosisMember = {
   pnlProfile?: WqbPnlProfile
 }
 
+export type AllocationHistoryReceipt =
+  | { status: "recorded"; source: "page_read" | "full_read"; observation: string; versionId: number; newVersion: boolean; recordDate: string }
+  | { status: "failed"; error: string }
+
+/** One-line Chinese summary of where the sync's allocation read went in the history. */
+export function allocationHistoryText(receipt: AllocationHistoryReceipt | undefined): string {
+  if (!receipt) return ""
+  if (receipt.status === "failed") return `分配历史未保存：${receipt.error}`
+  const version = receipt.newVersion ? `新版本 #${receipt.versionId}` : `版本 #${receipt.versionId}（未变化）`
+  const read = receipt.source === "full_read" ? "（已补读全部区域）" : ""
+  return `分配历史 ${receipt.recordDate} 已保存 · ${version}${read}`
+}
+
 export type SyncReceipt = {
   status: string
   startedAt: string
@@ -26,6 +39,7 @@ export type SyncReceipt = {
   platformUpdates: number
   receiptSaved?: boolean
   localSync: { matchedAlphas: number; updatedRecords: number; missingAllocatedAlphaIds: string[] }
+  allocationHistory?: AllocationHistoryReceipt
 }
 export type OsmosisScope = {
   region: string; delay: number; points: number; memberCount: number
