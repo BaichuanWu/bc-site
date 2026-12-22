@@ -409,14 +409,14 @@ export default function AlphaPage() {
         { key: "wqbData.is.returns", title: "Returns", width: 80, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         { key: "wqbData.is.drawdown", title: "Drawdown", width: 84, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         {
-            key: "operatorCount",
+            key: "distinctOp",
             title: "Ops",
             width: 76,
             align: 'right',
             sortable: true,
             render: (val, item) => (
-                <span className="cursor-help tabular-nums" title="Total operators / distinct operations (incl. arithmetic and negation; Python is 0). Sorted by total.">
-                    {formatOpsPair(val as number | null | undefined, item.distinctOp)}
+                <span className="cursor-help tabular-nums" title="Distinct operations (incl. arithmetic and negation; Python is 0) / total operators. Sorted by distinct.">
+                    {formatOpsPair(val as number | null | undefined, item.operatorCount)}
                 </span>
             ),
         },

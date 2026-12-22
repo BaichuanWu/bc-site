@@ -52,8 +52,8 @@ test("settings summary joins present values with compact neutralization", () => 
     assert.deepEqual(formatAlphaSettingsSummary({}, short), { text: "—", title: undefined })
 })
 
-test("ops pair shows total/distinct with dashes for missing values", () => {
-    assert.equal(formatOpsPair(12, 8), "12/8")
-    assert.equal(formatOpsPair(5, null), "5/-")
-    assert.equal(formatOpsPair(undefined, 0), "-/0")
+test("ops pair shows distinct/total with dashes for missing values", () => {
+    assert.equal(formatOpsPair(8, 12), "8/12")
+    assert.equal(formatOpsPair(null, 5), "-/5")
+    assert.equal(formatOpsPair(0, undefined), "0/-")
 })

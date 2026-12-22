@@ -9,7 +9,7 @@ Keep the WQB Alpha list compact by grouping identity, settings, operator counts 
 The Alpha list SHALL show one fixed-left Alpha column containing the WQB ID,
 the internal id and classification labels; one Settings column summarising
 region, universe, delay and neutralization; and one Status column combining
-state and type; and one Ops column showing operator count and distinct operator
+state and type; and one Ops column showing distinct operation count and operator
 count as `x/y`. Separate ID, Region, Universe, Delay, Neutral, Type and Distinct
 Ops columns SHALL NOT be shown.
 
@@ -27,11 +27,11 @@ Ops columns SHALL NOT be shown.
 
 #### Scenario: Ops cell
 - **WHEN** an Alpha has operatorCount 12 and distinctOp 8
-- **THEN** the Ops cell shows `12/8`
-- **AND** hovering explains total operators and distinct operations
+- **THEN** the Ops cell shows `8/12`
+- **AND** hovering explains distinct operations and total operators
 - **WHEN** either count is missing
 - **THEN** that side shows `-`
-- **AND** sorting the Ops column uses `operatorCount`, while the Distinct Ops filter is unchanged
+- **AND** sorting the Ops column uses `distinctOp`, while the Operator Count and Distinct Ops filters are unchanged
 
 #### Scenario: Status cell
 - **WHEN** an Alpha row is displayed
@@ -40,10 +40,10 @@ Ops columns SHALL NOT be shown.
 
 ### Requirement: Compact layout preserves list behavior
 The compact layout SHALL keep every existing filter, every sortable metric column
-except the merged Distinct Ops column,
+except a separate total Ops sort, now merged into the distinct-first Ops column,
 row color, action menu and per-row PC refresh, and SHALL NOT change API
 requests.
 
 #### Scenario: Sort after layout change
 - **WHEN** the user sorts by Sharpe, Fitness, Turn, Margin, Ops, RA Count, PPA Count, Recent Flat, SC, PC Est. or PC
-- **THEN** the list is sorted by the same API field as before
+- **THEN** the list is sorted by the same API field as before, with Ops sorted by `distinctOp`

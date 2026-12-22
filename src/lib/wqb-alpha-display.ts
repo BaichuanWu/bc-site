@@ -47,7 +47,8 @@ export function formatAlphaSettingsSummary(
         : { text: EMPTY, title: undefined }
 }
 
-export function formatOpsPair(total: number | null | undefined, distinct: number | null | undefined): string {
+/** Distinct operations first, then total operators. */
+export function formatOpsPair(distinct: number | null | undefined, total: number | null | undefined): string {
     const show = (value: number | null | undefined) => (value == null ? MISSING_COUNT : String(value))
-    return `${show(total)}/${show(distinct)}`
+    return `${show(distinct)}/${show(total)}`
 }
