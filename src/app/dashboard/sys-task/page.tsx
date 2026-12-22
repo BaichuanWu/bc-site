@@ -1,154 +1,102 @@
 'use client'
 
-import React from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import { useMemo, useState } from 'react'
+import useSWR from 'swr'
+import { Activity, ChevronDownIcon, ChevronRightIcon, Loader2Icon, RefreshCcwIcon, SearchIcon } from 'lucide-react'
+
+import { PageShell } from '@/components/common/page-shell'
+import { TaskBoardCard } from '@/components/sys-task/task-board-card'
+import { TaskRunsDrawer } from '@/components/sys-task/task-runs-drawer'
 import { Badge } from '@/components/ui/badge'
-import {
-    Activity,
-    ActivityIcon,
-    Loader2Icon,
-    ChevronRightIcon
-} from 'lucide-react'
-import { CrudLayout, type ItemsRenderProps } from '@/components/common/crud-layout'
-import { type SearchFilterItem } from '@/components/common/query-filters'
-
-import { cn } from '@/lib/utils'
-import { formatDateTime } from '@/lib/date-utils'
-import { useMeta } from '@/hooks/use-meta'
-import { TASK_STATE } from '@/lib/constants'
-import { getStatusColor, mapServerStateToStatus } from '@/lib/task-utils'
-import { WorkspaceLink } from '@/components/workspace/workspace-link'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useWorkspaceTabTitle } from '@/hooks/use-workspace-tab-title'
+import { fetcher } from '@/lib/api'
+import { SECTION_TITLES, type BoardSection, type TaskBoard, type TaskBoardsResponse } from '@/lib/sys-task-boards'
 
-// --- Types ---
+const SECTIONS: BoardSection[] = ['scheduled', 'active', 'history']
 
-interface TaskItemProps {
-    task: SystemTaskListItem
+function matches(board: TaskBoard, search: string): boolean {
+    const needle = search.trim().toLowerCase()
+    if (!needle) return true
+    return board.name.toLowerCase().includes(needle) || board.displayName.toLowerCase().includes(needle)
 }
-
-type SystemTaskListItem = {
-    id: number
-    name: string
-    displayName?: string
-    state: number
-    stateName: string
-    typName: string
-    progress: number
-    message?: string
-    createTime?: string
-}
-
-import { TaskProgressBar } from '@/components/common/task-progress-bar'
-
-const TaskItem: React.FC<TaskItemProps> = ({ task }) => {
-    const id = task.id
-    const displayName = task.displayName || task.name
-
-    // Use standardized names from backend (CamelCase)
-    const stateName = task.stateName
-    const typName = task.typName
-
-    return (
-        <Card className="mb-4 overflow-hidden border-l-4 transition-all hover:shadow-lg bg-card/50 backdrop-blur-sm group flex flex-col h-full" style={{ borderLeftColor: task.state === TASK_STATE.RUNNING ? 'rgb(59 130 246)' : 'transparent' }}>
-            <CardHeader className="flex flex-row items-start justify-between pb-2 space-y-0 gap-4">
-                <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="secondary" className="text-[9px] font-bold uppercase tracking-wider px-1.5 h-4 opacity-70 shrink-0">
-                            {typName}
-                        </Badge>
-                        <CardTitle className="text-sm font-black uppercase tracking-tight flex items-center gap-2 min-w-0">
-                            <span className="truncate">{displayName}</span>
-                            {task.state === TASK_STATE.RUNNING && <ActivityIcon className="h-3 w-3 text-blue-500 animate-pulse shrink-0" />}
-                        </CardTitle>
-                    </div>
-                    <CardDescription className="text-[10px] font-mono opacity-60 truncate" title={`${id} • ${formatDateTime(task.createTime, "")}`}>
-                        ID: {id} {task.createTime && `• ${formatDateTime(task.createTime, "")}`}
-                    </CardDescription>
-                </div>
-                <div className="flex flex-col items-end gap-2 shrink-0">
-                    <Badge variant="outline" className={cn("text-[10px] font-black uppercase tracking-widest px-2 py-0.5 whitespace-nowrap", getStatusColor(task.state))}>
-                        {task.state === TASK_STATE.RUNNING && <Loader2Icon className="mr-1 h-2.5 w-2.5 animate-spin" />}
-                        {stateName}
-                    </Badge>
-                    <WorkspaceLink href={`/dashboard/sys-task/${id}`}>
-                        <Button variant="ghost" size="sm" className="h-7 text-[10px] font-bold uppercase tracking-tighter gap-1 opacity-0 group-hover:opacity-100 transition-all px-2">
-                            Details
-                            <ChevronRightIcon className="h-3.5 w-3.5" />
-                        </Button>
-                    </WorkspaceLink>
-                </div>
-            </CardHeader>
-            <CardContent className="pb-4 mt-auto">
-                <TaskProgressBar
-                    taskId={id}
-                    initialData={{
-                        progress: { percent: task.progress, message: task.message },
-                        status: mapServerStateToStatus(task.state)
-                    }}
-                />
-            </CardContent>
-        </Card>
-    )
-}
-
-const TaskCardGrid: React.FC<ItemsRenderProps<SystemTaskListItem>> = ({ items }) => {
-    if (!items || items.length === 0) {
-        return (
-            <div className="text-center py-20 border-2 border-dashed rounded-3xl bg-muted/5 italic text-sm text-muted-foreground">
-                No tasks match your current criteria.
-            </div>
-        )
-    }
-
-    return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {items.map(task => (
-                <TaskItem key={task.id} task={task} />
-            ))}
-        </div>
-    )
-}
-
-// --- Main Page ---
 
 export default function SystemTaskPage() {
-    const { getOptions, isLoading } = useMeta()
-    useWorkspaceTabTitle("/dashboard/sys-task", "System Tasks")
+    useWorkspaceTabTitle('/dashboard/sys-task', 'System Tasks')
+    const { data, isLoading, mutate } = useSWR<TaskBoardsResponse>('/sys/tasks/boards', fetcher, { refreshInterval: 10_000 })
+    const [search, setSearch] = useState('')
+    const [showHistory, setShowHistory] = useState(false)
+    const [openName, setOpenName] = useState<string | null>(null)
 
-    const filterItems: SearchFilterItem[] = [
-        { key: "name", label: "Task Name", type: "text" },
-        {
-            key: "typ",
-            label: "Type",
-            type: "number",
-            options: getOptions('SystemTask', 'TYP_NAME_MAPPING')
-        },
-        {
-            key: "state",
-            label: "State",
-            type: "number",
-            options: getOptions('SystemTask', 'STATE_NAME_MAPPING')
+    const grouped = useMemo(() => {
+        const result: Record<BoardSection, TaskBoard[]> = { scheduled: [], active: [], history: [] }
+        for (const board of data?.items ?? []) {
+            if (matches(board, search)) result[board.section].push(board)
         }
-    ]
+        return result
+    }, [data, search])
 
-    if (isLoading) {
-        return (
-            <div className="h-[60vh] flex items-center justify-center">
-                <Loader2Icon className="h-8 w-8 animate-spin opacity-20" />
-            </div>
-        )
-    }
+    // Follow refreshed data so the drawer header stays current.
+    const openBoard = data?.items.find((board) => board.name === openName) ?? null
+    const offset = data?.dbUtcOffsetMinutes ?? 0
+    const historyOpen = showHistory || search.trim() !== ''
 
     return (
-        <CrudLayout<SystemTaskListItem>
-            icon={Activity}
-            title="System Tasks"
-            endpoint="/sys/tasks"
-            filterItems={filterItems}
-            storageKey="sys-task-filters"
-            itemsRender={TaskCardGrid}
-            stickyTop={0}
-        />
+        <PageShell>
+            <div className="flex flex-wrap items-center gap-3">
+                <Activity className="h-5 w-5" />
+                <h1 className="text-xl font-semibold">System Tasks</h1>
+                {data && (
+                    <Badge variant="outline" className={data.schedulerEnabled ? 'text-green-600' : 'text-muted-foreground'}>
+                        {data.schedulerEnabled ? '定时调度已开启' : '定时调度未开启'}
+                    </Badge>
+                )}
+                <div className="relative ml-auto w-64">
+                    <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="任务名称" className="h-9 pl-8" />
+                </div>
+                <Button variant="outline" size="sm" className="h-9 gap-1" onClick={() => mutate()}>
+                    <RefreshCcwIcon className="h-4 w-4" />
+                    刷新
+                </Button>
+            </div>
+
+            {isLoading && (
+                <div className="flex h-[40vh] items-center justify-center">
+                    <Loader2Icon className="h-8 w-8 animate-spin opacity-20" />
+                </div>
+            )}
+
+            {SECTIONS.map((section) => {
+                const boards = grouped[section]
+                if (boards.length === 0) return null
+                const collapsible = section === 'history'
+                const open = !collapsible || historyOpen
+                return (
+                    <section key={section} className="flex flex-col gap-3">
+                        <button
+                            type="button"
+                            disabled={!collapsible}
+                            onClick={() => setShowHistory(!showHistory)}
+                            className="flex items-center gap-1 text-left text-sm font-medium text-muted-foreground disabled:cursor-default"
+                        >
+                            {collapsible && (open ? <ChevronDownIcon className="h-4 w-4" /> : <ChevronRightIcon className="h-4 w-4" />)}
+                            {SECTION_TITLES[section]}
+                            <span className="font-normal">（{boards.length}）</span>
+                        </button>
+                        {open && (
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                                {boards.map((board) => (
+                                    <TaskBoardCard key={board.name} board={board} offsetMinutes={offset} onOpen={(b) => setOpenName(b.name)} />
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                )
+            })}
+
+            <TaskRunsDrawer board={openBoard} offsetMinutes={offset} onClose={() => setOpenName(null)} onChanged={() => mutate()} />
+        </PageShell>
     )
 }
