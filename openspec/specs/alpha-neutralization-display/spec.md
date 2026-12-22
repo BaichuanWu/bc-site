@@ -8,14 +8,14 @@ while preserving the complete original setting for inspection and filtering.
 
 ### Requirement: Alpha neutralization cells use compact labels
 
-The Alpha list SHALL display compact neutralization labels in a 110px column
-headed Neutral while retaining the complete original value for hover inspection.
-The display mapping SHALL affect only presentation.
+The Alpha list SHALL display compact neutralization labels as the last part of
+the Settings cell while retaining the complete original value for hover
+inspection. The display mapping SHALL affect only presentation.
 
 #### Scenario: Display a long neutralization value
 
 - **WHEN** a row uses REVERSION_AND_MOMENTUM
-- **THEN** its neutralization cell displays Rev+Mom
+- **THEN** its Settings cell displays Rev+Mom
 - **AND** hovering the cell exposes REVERSION_AND_MOMENTUM
 - **AND** settings values and filtering continue to use the original API value
 
@@ -29,6 +29,6 @@ The display mapping SHALL affect only presentation.
 - **WHEN** a value is already short
 - **THEN** it is displayed unchanged
 - **WHEN** a value is missing
-- **THEN** the cell displays an em dash
-- **WHEN** a future value exceeds the column width
-- **THEN** it is truncated with ellipsis and its original value is available on hover
+- **THEN** it is omitted from the Settings summary
+- **WHEN** a summary exceeds the column width
+- **THEN** it is truncated with ellipsis and its original values are available on hover

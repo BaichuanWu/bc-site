@@ -33,6 +33,8 @@ import { PcManualEdit } from "@/components/alpha/pc-manual-edit"
 import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
 import { DatafieldCountWithUnused } from "@/components/alpha/datafield-count-with-unused"
 import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
+import { formatAlphaSettingsSummary, formatOpsPair } from "@/lib/wqb-alpha-display"
+import { AlphaClassificationBadges } from "@/components/alpha/alpha-classification-badges"
 import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
 
 const alphaListParams = { includeCategoryActivity: "true", includeOperatorUsage: "true", includeDatafieldUsage: "true" }
@@ -57,8 +59,9 @@ type Alpha = {
     distinctOp?: number | null
     wqbTypName: string
     state: number
-    settings?: { simulationMode?: string }
-    wqbData?: { color?: string | null } | null
+    operatorCount?: number | null
+    settings?: { simulationMode?: string, neutralization?: string | null }
+    wqbData?: { color?: string | null, classifications?: unknown } | null
     isPnlValid?: boolean
     sc: number
     pc: number
@@ -312,31 +315,38 @@ export default function AlphaPage() {
     ], [])
 
     const columns: Column<Alpha>[] = React.useMemo(() => [
-        { key: "id", title: "ID", width: 80, className: "text-slate-500 font-medium" },
-        { 
-            key: "wqbAlphaId", 
-            title: "WQB ID", 
-            width: 120, 
-            className: "font-semibold", 
+        {
+            key: "wqbAlphaId",
+            title: "Alpha",
+            width: 168,
             fixed: 'left',
             render: (val, item) => {
                 const isQuick = item.settings?.simulationMode === "QUICK"
-                return item.wqbUrl ? (
-                    <a
-                        href={item.wqbUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={isQuick
-                            ? "text-yellow-600 hover:text-yellow-700 hover:underline dark:text-yellow-400 dark:hover:text-yellow-300"
-                            : "text-blue-500 hover:text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300"}
-                        title={isQuick ? "QUICK backtest" : undefined}
-                    >
-                        {val as string}
-                    </a>
-                ) : (
-                    <span className={isQuick ? "text-yellow-600 dark:text-yellow-400" : undefined} title={isQuick ? "QUICK backtest" : undefined}>
-                        {val as string}
-                    </span>
+                const quickTitle = isQuick ? "QUICK backtest" : undefined
+                return (
+                    <div className="flex flex-col gap-0.5">
+                        {item.wqbUrl ? (
+                            <a
+                                href={item.wqbUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={isQuick
+                                    ? "font-semibold text-yellow-600 hover:text-yellow-700 hover:underline dark:text-yellow-400 dark:hover:text-yellow-300"
+                                    : "font-semibold text-blue-500 hover:text-blue-600 hover:underline dark:text-blue-400 dark:hover:text-blue-300"}
+                                title={quickTitle}
+                            >
+                                {val as string}
+                            </a>
+                        ) : (
+                            <span className={isQuick ? "font-semibold text-yellow-600 dark:text-yellow-400" : "font-semibold"} title={quickTitle}>
+                                {val as string}
+                            </span>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1">
+                            <span className="text-[10px] text-slate-500" title="Internal ID">#{item.id}</span>
+                            <AlphaClassificationBadges classifications={item.wqbData?.classifications} />
+                        </div>
+                    </div>
                 )
             }
         },
@@ -350,7 +360,7 @@ export default function AlphaPage() {
         {
             key: "categoryActivity",
             title: "Category · this quarter",
-            width: 220,
+            width: 200,
             render: (_, { categoryActivity }) => {
                 if (!categoryActivity || !(categoryActivity.categories.length || categoryActivity.missingFields.length)) {
                     return <span className="text-muted-foreground">—</span>
@@ -374,53 +384,57 @@ export default function AlphaPage() {
         {
             key: "description",
             title: "Description",
-            width: 280,
+            width: 200,
             truncate: true,
             className: "text-xs text-muted-foreground",
         },
-        { key: "region", title: "Region", width: 80, align: 'center', className: "font-bold text-blue-500/80" },
-        { key: "universe", title: "Universe", width: 100, truncate: true },
-        { key: "delay", title: "Delay", width: 70, align: 'center' },
         {
-            key: "settings.neutralization",
-            title: "Neutral",
-            width: 110,
-            align: 'center',
-            render: (val) => {
-                const value = val == null ? "" : String(val)
-                return <span className="block w-full truncate cursor-help" title={value || undefined}>{formatNeutralization(value)}</span>
+            key: "region",
+            title: "Settings",
+            width: 172,
+            render: (_, item) => {
+                const { text, title } = formatAlphaSettingsSummary({
+                    region: item.region,
+                    universe: item.universe,
+                    delay: item.delay,
+                    neutralization: item.settings?.neutralization,
+                }, formatNeutralization)
+                return <span className="block w-full truncate cursor-help text-xs" title={title}>{text}</span>
             },
         },
-        { key: "sharpe", title: "Sharpe", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(2) },
-        { key: "fitness", title: "Fitness", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(2) },
-        { key: "turnover", title: "Turn", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
-        { key: "margin", title: "Margin", width: 96, align: 'right', sortable: true, render: (val) => (Number(val) * 10000 || 0).toFixed(2) },
-        { key: "wqbData.is.returns", title: "Returns", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
-        { key: "wqbData.is.drawdown", title: "Drawdown", width: 96, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
-        { key: "operatorCount", title: "Ops", width: 84, align: 'right', sortable: true },
+        { key: "sharpe", title: "Sharpe", width: 72, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(2) },
+        { key: "fitness", title: "Fitness", width: 72, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(2) },
+        { key: "turnover", title: "Turn", width: 80, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
+        { key: "margin", title: "Margin", width: 76, align: 'right', sortable: true, render: (val) => (Number(val) * 10000 || 0).toFixed(2) },
+        { key: "wqbData.is.returns", title: "Returns", width: 80, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
+        { key: "wqbData.is.drawdown", title: "Drawdown", width: 84, align: 'right', render: (val) => val == null ? "-" : (Number(val) * 100).toFixed(2) },
         {
-            key: "distinctOp",
-            title: "Distinct Ops",
-            width: 112,
+            key: "operatorCount",
+            title: "Ops",
+            width: 76,
             align: 'right',
             sortable: true,
-            render: (val) => <span title="Distinct operations parsed from the expression, including arithmetic and negation; Python is 0">{val == null ? "-" : String(val)}</span>,
+            render: (val, item) => (
+                <span className="cursor-help tabular-nums" title="Total operators / distinct operations (incl. arithmetic and negation; Python is 0). Sorted by total.">
+                    {formatOpsPair(val as number | null | undefined, item.distinctOp)}
+                </span>
+            ),
         },
         {
             key: "quarterUnusedOperators",
             title: "Unused ops · this quarter",
-            width: 210,
+            width: 200,
             render: (_, { quarterUnusedOperators: names }) => <QuarterUnusedOperators names={names} />,
         },
         {
             key: "datafieldCount",
             title: "Datafield Count",
-            width: 140,
+            width: 120,
             align: 'right',
             render: (val, { quarterUnusedDatafields: unused }) => <DatafieldCountWithUnused count={val as number | null | undefined} unused={unused} />,
         },
-        { key: "raBlockCount", title: "RA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
-        { key: "ppaBlockCount", title: "PPA Count", width: 96, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
+        { key: "raBlockCount", title: "RA Count", width: 88, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
+        { key: "ppaBlockCount", title: "PPA Count", width: 92, align: 'right', sortable: true, render: (val) => val == null ? "-" : String(val) },
         {
             key: "diagnostics",
             title: "Diagnose",
@@ -430,7 +444,7 @@ export default function AlphaPage() {
         {
             key: "pnlProfile.recentLongestFlatRun",
             title: "Recent Flat",
-            width: 142,
+            width: 120,
             align: "right",
             sortable: true,
             render: (_, item) => <RecentFlatPeriod profile={item.pnlProfile} />,
@@ -441,11 +455,11 @@ export default function AlphaPage() {
             width: 150,
             render: (_, item) => <AnnualSharpes profile={item.pnlProfile} />,
         },
-        { key: "sc", title: "SC", width: 92, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
+        { key: "sc", title: "SC", width: 80, align: 'right', sortable: true, render: (val) => (Number(val) || 0).toFixed(4) },
         {
             key: "pcEstimateLower",
             title: "PC Est.",
-            width: 132,
+            width: 120,
             align: 'right',
             sortable: true,
             render: (_, item) => <PcEstimateRange lower={item.pcEstimateLower} upper={item.pcEstimateUpper} />,
@@ -453,7 +467,7 @@ export default function AlphaPage() {
         { 
             key: "pc", 
             title: "PC", 
-            width: 136,
+            width: 128,
             align: 'right', 
             sortable: true, 
             render: (val, item) => (
@@ -498,16 +512,15 @@ export default function AlphaPage() {
             ) 
         },
         {
-            key: "wqbTyp",
-            title: "Type",
-            width: 110,
-            render: (_, item) => <Badge variant="outline">{item.wqbTypName || 'Regular (0)'}</Badge>
-        },
-        {
             key: "state",
-            title: "State",
-            width: 120,
-            render: (val, item) => getStateBadge(val as number, item.isPnlValid)
+            title: "Status",
+            width: 124,
+            render: (val, item) => (
+                <div className="flex flex-col items-start gap-0.5">
+                    {getStateBadge(val as number, item.isPnlValid)}
+                    <span className="text-[10px] text-muted-foreground">{item.wqbTypName || "Regular (0)"}</span>
+                </div>
+            ),
         },
         {
             key: "actions",
