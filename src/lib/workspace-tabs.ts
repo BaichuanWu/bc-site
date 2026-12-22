@@ -83,6 +83,7 @@ export function getWorkspaceTitleFallback(pathname: string) {
   if (/^\/dashboard\/sys-task\/[^/]+$/.test(pathname)) return "Task"
   if (pathname === "/dashboard/wqb/alpha") return "Alpha"
   if (pathname === "/dashboard/wqb/osmosis") return "Osmosis"
+  if (pathname === "/dashboard/wqb/scores") return "Score"
   if (pathname === "/dashboard/wqb/sa-planning") return "SA 提交规划"
   if (pathname === "/dashboard/wqb/knowledge") return "WQB Knowledge"
   if (/^\/dashboard\/wqb\/knowledge\/\d+$/.test(pathname)) return "WQB Knowledge"
