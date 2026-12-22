@@ -46,21 +46,21 @@ export function DailyScoreChart({ rows }: { rows: DailyScore[] }) {
     <div role="group" aria-label="时间范围" className="flex gap-1">{RANGES.map(r => <Button key={r.label} size="sm" variant={days === r.days ? "secondary" : "ghost"} aria-pressed={days === r.days} onClick={() => setDays(r.days)}>{r.label}</Button>)}</div>
     <div className="flex flex-wrap gap-3 text-xs">{DAILY_SERIES.map(s => <label key={s.key} className="flex cursor-pointer items-center gap-1.5"><Checkbox checked={!hidden.has(s.key)} onCheckedChange={() => toggle(s.key)} /><span className="inline-block size-2 rounded-full" style={{ background: s.color }} />{s.label}</label>)}</div>
   </div>
-  return <ChartFrame title="每日分数" note={`${points.length} 天 · BRAIN 日（美东）· 缺失值断线，不插值`} actions={actions}>
+  return <ChartFrame title="每日分数" note={`${points.length} 天 · BRAIN 日（美东）· 未上报的日期直接连接相邻记录`} actions={actions}>
     <div className="h-full" data-testid="daily-score-chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}>
       <LineChart data={points} margin={{ right: 12, left: 0, top: 4, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
         <XAxis dataKey="recordDate" minTickGap={40} tickFormatter={v => String(v).slice(5)} tick={{ fontSize: 10 }} />
         <YAxis width={44} tick={{ fontSize: 10 }} domain={["auto", "auto"]} />
         <Tooltip formatter={tooltipValue} contentStyle={TOOLTIP_STYLE} />
-        {DAILY_SERIES.filter(s => !hidden.has(s.key)).map(s => <Line key={s.key} type="linear" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={1.8} dot={s.key !== "dailyOsmosisRank" || points.length < 40 ? { r: 2 } : false} connectNulls={false} isAnimationActive={false} />)}
+        {DAILY_SERIES.filter(s => !hidden.has(s.key)).map(s => <Line key={s.key} type="monotone" dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={1.8} dot={s.key !== "dailyOsmosisRank" || points.length < 40 ? { r: 2 } : false} connectNulls isAnimationActive={false} />)}
       </LineChart>
     </ResponsiveContainer></div>
   </ChartFrame>
 }
 
 export function CombinedChart({ rows }: { rows: CombinedUpdate[] }) {
-  return <ChartFrame title="Combined 分数更新" note="每次平台更新后的取值，阶梯保持到下次更新">
+  return <ChartFrame title="Combined 分数更新" note="每个点是一次平台更新后的取值">
     <div className="h-full" data-testid="combined-score-chart"><ResponsiveContainer width="100%" height="100%" minWidth={0}>
       <LineChart data={rows} margin={{ right: 12, left: 0, top: 4, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
@@ -68,7 +68,7 @@ export function CombinedChart({ rows }: { rows: CombinedUpdate[] }) {
         <YAxis width={44} tick={{ fontSize: 10 }} />
         <Tooltip formatter={tooltipValue} contentStyle={TOOLTIP_STYLE} />
         <Legend wrapperStyle={{ fontSize: 11 }} />
-        {COMBINED_METRICS.map(m => <Line key={m.key} type="stepAfter" dataKey={m.key} name={m.label} stroke={m.color} strokeWidth={1.8} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />)}
+        {COMBINED_METRICS.map(m => <Line key={m.key} type="monotone" dataKey={m.key} name={m.label} stroke={m.color} strokeWidth={1.8} dot={{ r: 2.5 }} connectNulls isAnimationActive={false} />)}
       </LineChart>
     </ResponsiveContainer></div>
   </ChartFrame>
@@ -82,7 +82,7 @@ export function ValueFactorChart({ rows }: { rows: ValueFactorUpdate[] }) {
         <XAxis dataKey="updateDate" tickFormatter={v => String(v).slice(0, 7)} minTickGap={30} tick={{ fontSize: 10 }} />
         <YAxis width={44} tick={{ fontSize: 10 }} />
         <Tooltip formatter={tooltipValue} contentStyle={TOOLTIP_STYLE} />
-        <Line type="stepAfter" dataKey="valueFactor" name="Value Factor" stroke="#34d399" strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} isAnimationActive={false} />
+        <Line type="monotone" dataKey="valueFactor" name="Value Factor" stroke="#34d399" strokeWidth={2} dot={{ r: 2.5 }} connectNulls isAnimationActive={false} />
       </LineChart>
     </ResponsiveContainer></div>
   </ChartFrame>
