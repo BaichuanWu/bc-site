@@ -1,7 +1,8 @@
 "use client"
 
-import { CalendarClockIcon, Loader2Icon } from "lucide-react"
+import { CalendarClockIcon, ChevronRightIcon, Loader2Icon } from "lucide-react"
 
+import { WorkspaceLink } from "@/components/workspace/workspace-link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { TASK_STATE } from "@/lib/constants"
@@ -98,11 +99,22 @@ export function TaskBoardCard({ board, offsetMinutes, onOpen }: TaskBoardCardPro
       </CardHeader>
       <CardContent className="flex flex-col gap-2 px-4">
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="text-muted-foreground">
+          <span className="min-w-0 text-muted-foreground">
             {latest
               ? `最近 ${formatLocal(started)} · ${formatDuration(started, ended)} · ${triggerText(latest.trigger, latestKey, board.schedules)}`
               : "尚未运行"}
           </span>
+          {latest && (
+            <WorkspaceLink
+              href={`/dashboard/sys-task/${latest.id}`}
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+              className="flex shrink-0 items-center text-[11px] text-primary underline-offset-2 hover:underline"
+            >
+              #{latest.id} 详情
+              <ChevronRightIcon className="h-3 w-3" />
+            </WorkspaceLink>
+          )}
         </div>
         <RecentStrip board={board} />
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground">

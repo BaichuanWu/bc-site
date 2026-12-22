@@ -212,7 +212,7 @@ function RunsTable({ board, offsetMinutes }: { board: TaskBoard; offsetMinutes: 
             return (
               <TableRow key={row.id} className="align-top">
                 <TableCell className="font-mono text-xs">
-                  <WorkspaceLink href={`/dashboard/sys-task/${row.id}`} className="underline-offset-2 hover:underline">
+                  <WorkspaceLink href={`/dashboard/sys-task/${row.id}`} className="text-primary underline underline-offset-2">
                     {row.id}
                   </WorkspaceLink>
                 </TableCell>
@@ -228,7 +228,15 @@ function RunsTable({ board, offsetMinutes }: { board: TaskBoard; offsetMinutes: 
                   )}
                 </TableCell>
                 <TableCell className="text-right">
-                  <RunActions row={row} onChanged={() => mutate()} />
+                  <div className="flex items-center justify-end gap-1">
+                    <RunActions row={row} onChanged={() => mutate()} />
+                    <Button asChild variant="ghost" size="sm" className="h-6 px-1.5 text-[11px]">
+                      <WorkspaceLink href={`/dashboard/sys-task/${row.id}`}>
+                        详情
+                        <ChevronRightIcon className="h-3 w-3" />
+                      </WorkspaceLink>
+                    </Button>
+                  </div>
                 </TableCell>
               </TableRow>
             )
