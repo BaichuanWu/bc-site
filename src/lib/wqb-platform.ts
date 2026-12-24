@@ -1,15 +1,18 @@
-export const WQB_REGION_OPTIONS = [
-    "USA",
-    "GLB",
-    "EUR",
-    "ASI",
-    "CHN",
-    "JPN",
-    "IND",
-    "MEA",
-    "DEU",
-    "GBR",
-].map((region) => ({ label: region, value: region }))
+export type PlatformSettings = {
+    regions: string[]
+    neutralizationByRegion: Record<string, string[]>
+    languages: string[]
+}
+
+const toOptions = (values: Iterable<string>) => [...new Set(values)].map((value) => ({ label: value, value }))
+
+export function platformOptions(settings: PlatformSettings | undefined) {
+    return {
+        regionOptions: toOptions(settings?.regions ?? []),
+        neutralizationOptions: toOptions(Object.values(settings?.neutralizationByRegion ?? {}).flat()),
+        languageOptions: toOptions(settings?.languages ?? []),
+    }
+}
 
 const NEUTRALIZATION_LABELS = new Map([
     ["REVERSION_AND_MOMENTUM", "Rev+Mom"],

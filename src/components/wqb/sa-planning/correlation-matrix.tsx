@@ -26,7 +26,7 @@ export function CorrelationMatrix({ region, candidates, matrix, sequenceIds, pcM
     const shown = displayAxes(comparable.map(candidate => candidate.id), sequenceIds.filter(id => byId.has(id)))
     return { axes: shown.ids.map(id => byId.get(id)!), truncated: shown.truncated }
   }, [comparable, sequenceIds])
-  const cells = React.useMemo(() => buildSACorrelationMatrix(axes.map(candidate => candidate.id), matrix, pcMax), [axes, matrix, pcMax])
+  const cells = React.useMemo(() => buildSACorrelationMatrix(axes.map(candidate => candidate.id), matrix), [axes, matrix])
   if (!comparable.length) return <p className="text-sm text-muted-foreground">暂无可比较的候选。</p>
 
   return <div className="min-w-0 space-y-3">

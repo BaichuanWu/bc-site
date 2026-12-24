@@ -1,0 +1,3 @@
+- [x] Read options, states, bounds, matrix statuses and protection results from the API.
+- [x] Test the helpers with values that differ from bc-wqb's.
+- [x] Run lint, `tsc --noEmit`, contract checks, node tests and the production build.

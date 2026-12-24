@@ -1,15 +1,12 @@
 import type { FilterNormalizer, SearchFilterItem } from "@/components/common/query-filters"
+import type { NumberOption } from "@/lib/wqb-alpha-meta"
 
-export const SA_OWNERSHIP_FILTER: SearchFilterItem = {
+export const saOwnershipFilter = (options: NumberOption[]): SearchFilterItem => ({
     key: "wqbSaOwnTyp",
     label: "SA 归属（仅 SA）",
     type: "number",
-    options: [
-        { label: "Own", value: 1 },
-        { label: "Not-own", value: 2 },
-        { label: "未区分", value: 0 },
-    ],
-}
+    options,
+})
 
 // Retired columns may linger in saved filters and templates; they are never sent.
 const RETIRED_ALPHA_FILTER_KEYS = ["bc", "warnCount", "failCount", "trendScore", "intergrityScore"]
@@ -25,9 +22,4 @@ export const normalizeAlphaFilters: FilterNormalizer = (filters, changedKey) => 
         delete next.wqbTyp
     }
     return next
-}
-
-export function scopeAlphaBatchQuery(filters: Record<string, unknown>): Record<string, unknown> {
-    // Batch tasks can use CRUD directly instead of the list API's SA scope.
-    return filters.wqbSaOwnTyp !== undefined ? { ...filters, wqbTyp: 10 } : filters
 }

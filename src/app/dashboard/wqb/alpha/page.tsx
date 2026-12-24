@@ -18,7 +18,7 @@ import { formatDateTime } from "@/lib/date-utils"
 import { Badge } from "@/components/ui/badge"
 import { resolveInitialFilterState, type SearchFilterItem } from "@/components/common/query-filters"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
-import { AlphaStateBadge, useAlphaStateOptions } from "@/components/alpha/alpha-state-badge"
+import { AlphaStateBadge } from "@/components/alpha/alpha-state-badge"
 import { ALPHA_COLOR_OPTIONS, getAlphaRowClassName } from "@/lib/wqb-alpha-color"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
@@ -33,10 +33,13 @@ import { PcEstimateRange } from "@/components/alpha/pc-estimate-range"
 import { PcManualEdit } from "@/components/alpha/pc-manual-edit"
 import { QuarterUnusedOperators } from "@/components/alpha/quarter-unused-operators"
 import { DatafieldCountWithUnused } from "@/components/alpha/datafield-count-with-unused"
-import { formatNeutralization, WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
+import { formatNeutralization } from "@/lib/wqb-platform"
+import { ownershipOptions, valueOptions } from "@/lib/wqb-alpha-meta"
+import { useAlphaMeta } from "@/hooks/use-meta"
+import { usePlatformOptions } from "@/hooks/use-platform-settings"
 import { formatAlphaSettingsSummary, formatOpsPair } from "@/lib/wqb-alpha-display"
 import { AlphaClassificationBadges } from "@/components/alpha/alpha-classification-badges"
-import { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } from "@/lib/wqb-alpha-filters"
+import { normalizeAlphaFilters, saOwnershipFilter } from "@/lib/wqb-alpha-filters"
 
 const alphaListParams = { includeCategoryActivity: "true", includeOperatorUsage: "true", includeDatafieldUsage: "true" }
 
@@ -89,7 +92,7 @@ type AlphaListResponse = {
 export default function AlphaPage() {
     const [currentFilters, setCurrentFilters] = React.useState<Record<string, unknown>>(() => {
         const initial = resolveInitialFilterState("alpha-page-filters")
-        return scopeAlphaBatchQuery(normalizeAlphaFilters(initial))
+        return normalizeAlphaFilters(initial)
     })
     useWorkspaceTabTitle("/dashboard/wqb/alpha", "WQB Alphas")
     const { runNamedTask } = useTaskAction()
@@ -192,24 +195,22 @@ export default function AlphaPage() {
         )
     }
 
-    const stateOptions = useAlphaStateOptions()
+    const alphaMeta = useAlphaMeta()
+    const { regionOptions, neutralizationOptions, languageOptions } = usePlatformOptions()
     const filterItems: SearchFilterItem[] = React.useMemo(() => [
         {
             key: "wqbTyp",
             label: "WQB Typ",
             type: "number",
-            options: [
-                { label: "Regular (0)", value: 0 },
-                { label: "Super (10)", value: 10 }
-            ]
+            options: valueOptions(alphaMeta?.WQB_TYP_NAME_MAPPING),
         },
         {
             key: "state",
             label: "State",
             type: "number",
-            options: stateOptions,
+            options: valueOptions(alphaMeta?.STATE_NAME_MAPPING),
         },
-        SA_OWNERSHIP_FILTER,
+        saOwnershipFilter(ownershipOptions(alphaMeta)),
         { key: "batchNo", label: "Batch No", type: "text" },
         { key: "sharpe", label: "Sharpe Constraints", type: "number" },
         { key: "fitness", label: "Fitness Score", type: "number" },
@@ -221,7 +222,7 @@ export default function AlphaPage() {
             key: "region",
             label: "Region",
             type: "text",
-            options: WQB_REGION_OPTIONS,
+            options: regionOptions,
         },
         { key: "operatorCount", label: "Operator Count", type: "number" },
         {
@@ -251,24 +252,15 @@ export default function AlphaPage() {
             key: "settings.neutralization",
             label: "Neutralization",
             type: "text",
-            options: [
-                { label: "MARKET", value: "MARKET" },
-                { label: "INDUSTRY", value: "INDUSTRY" },
-                { label: "SECTOR", value: "SECTOR" },
-                { label: "SUBINDUSTRY", value: "SUBINDUSTRY" },
-                { label: "FAST", value: "FAST" },
-            ]
+            options: neutralizationOptions,
         },
         {
             key: "settings.language",
             label: "Language",
             type: "text",
-            options: [
-                { label: "PYTHON", value: "PYTHON" },
-                { label: "FASTEXPR", value: "FASTEXPR" },
-            ]
+            options: languageOptions,
         },
-    ], [stateOptions])
+    ], [alphaMeta, regionOptions, neutralizationOptions, languageOptions])
 
     const columns: Column<Alpha>[] = React.useMemo(() => [
         {
@@ -521,7 +513,7 @@ export default function AlphaPage() {
             normalizeFilters={normalizeAlphaFilters}
             columns={columns}
             rowClassName={(item) => getAlphaRowClassName(item.wqbData?.color)}
-            onFilterChange={(filters) => setCurrentFilters(scopeAlphaBatchQuery(filters))}
+            onFilterChange={setCurrentFilters}
             addButtonLabel="Simulate by Query"
             onAdd={handleBatchSimulate}
             pageSizeOptions={[20, 50, 100, 200]}

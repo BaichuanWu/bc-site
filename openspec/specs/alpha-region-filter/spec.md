@@ -7,11 +7,11 @@ Let the Alpha list be filtered by every region the WQB platform supports.
 
 ### Requirement: Alpha filtering covers supported WQB regions
 
-The Alpha list region filter SHALL offer every region currently returned by the
-WQB platform setting contract.
+The Alpha list and SA planning region filters SHALL offer exactly the regions
+returned by the platform settings API. The dashboard SHALL NOT keep its own list.
 
 #### Scenario: User opens the Region filter
 
-- **WHEN** the Alpha list filter options render
-- **THEN** they include USA, GLB, EUR, ASI, CHN, JPN, IND, MEA, DEU, and GBR
+- **WHEN** the filter options render after the platform settings have loaded
+- **THEN** they are the regions in the response
 - **AND** each option submits the unchanged uppercase platform value

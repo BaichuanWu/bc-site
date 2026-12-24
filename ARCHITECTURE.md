@@ -15,10 +15,10 @@ bc-site 是 bc-wqb 业务的 Web 界面（Next.js App Router）。它是 `bc-cor
 | 页面 | 路由 | bc-core 接口 |
 |---|---|---|
 | 总览 | `/dashboard` | `GET /quants/wqb/overview-stats`，任务 `fetch_wqb_alpha_task` |
-| Alpha 列表、分析、相关性 | `/dashboard/wqb/alpha`（`/analysis`、`/correlation`） | `GET /quants/wqb/alpha`、`/alpha/{id}/lineage`，`PATCH /alpha/{id}/color`、`/alpha/{id}/pc`，`POST /alpha/pairwise-correlation`，Alpha 任务 |
+| Alpha 列表、分析、相关性 | `/dashboard/wqb/alpha`（`/analysis`、`/correlation`） | `GET /quants/wqb/alpha`、`/alpha/{id}/lineage`、`/platform-settings`，`PATCH /alpha/{id}/color`、`/alpha/{id}/pc`，`POST /alpha/pairwise-correlation`，Alpha 任务 |
 | Knowledge | `/dashboard/wqb/knowledge` | `GET /quants/wqb/knowledge`、`/knowledge/{reference}` |
 | Osmosis | `/dashboard/wqb/osmosis` | `GET /quants/wqb/osmosis`、`/osmosis/replay`、`/osmosis/alphas/{id}`，`POST /osmosis/sync`、`/osmosis/plans/preview`、`/osmosis/plans/apply` |
-| SA 规划 | `/dashboard/wqb/sa-planning` | `GET /quants/wqb/sa-planning/defaults`，任务 `sa_planning_preview`，`GET /sa-planning/plans/{taskId}` |
+| SA 规划 | `/dashboard/wqb/sa-planning` | `GET /quants/wqb/sa-planning/defaults`、`/platform-settings`，任务 `sa_planning_preview`，`GET /sa-planning/plans/{taskId}` |
 | Score | `/dashboard/wqb/scores` | `GET /quants/wqb/scores` |
 | 任务 | `/dashboard/sys-task` | `/sys/tasks`（列表、看板、事件流、运行、停止、恢复） |
 
@@ -36,6 +36,6 @@ Alpha 状态名与筛选项取 `GET /meta`。页面触发的 Alpha 任务：`alp
 ## 稳定契约
 
 - 接口字段、本地记录类型、筛选键一律 `camelCase`；大小写转换在 bc-core 边界完成。
-- WQB 的判定与取值来自接口，不在前端重算：Alpha 状态名与状态筛选项取 `GET /meta` 的 `QuantsWqbAlpha.STATE_NAME_MAPPING`，类型名取记录的 `wqbTypName`，检查结论取 `diagnostics`，定时任务的日历日与触发时刻按接口返回的 `schedule.timezone` 计算。接口没有给出的值在 bc-wqb／bc-core 补，不在页面里写一份。
+- WQB 的判定与取值来自接口，不在前端重算：Alpha 状态名与状态筛选项取 `GET /meta` 的 `QuantsWqbAlpha.STATE_NAME_MAPPING`，状态颜色与按钮可用性取 `STATE_VALUES`／`SUBMITTED_STATE_MINIMUM`，WQB 类型与 SA 归属选项取同处的映射，Region／中性化／语言选项取 `GET /quants/wqb/platform-settings`，SA 规划的参数范围取 defaults 的 `bounds`，矩阵与保护检查的状态取方案返回，类型名取记录的 `wqbTypName`，检查结论取 `diagnostics`，定时任务的日历日与触发时刻按接口返回的 `schedule.timezone` 计算。接口没有给出的值在 bc-wqb／bc-core 补，不在页面里写一份。
 - 页面级间距、标题、标签页与关闭行为由外层壳负责，页面根节点不自己写。
 - 通用组件的 props 表达通用界面能力，不带具体资源的路由判断。

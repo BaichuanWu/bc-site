@@ -41,7 +41,10 @@ function loadSource(relative) {
   return loadedModule.exports
 }
 
-const { normalizeAlphaFilters, SA_OWNERSHIP_FILTER, scopeAlphaBatchQuery } = loadSource("lib/wqb-alpha-filters")
+const { normalizeAlphaFilters, saOwnershipFilter } = loadSource("lib/wqb-alpha-filters")
+const { alphaStateActions, alphaStateTone, ownershipOptions, valueOptions } = loadSource("lib/wqb-alpha-meta")
+const { platformOptions } = loadSource("lib/wqb-platform")
+const SA_OWNERSHIP_FILTER = saOwnershipFilter(ownershipOptions({ SA_OWN_TYP_NAME_MAPPING: { 0: "unspecified", 1: "own", 2: "not-own" } }))
 const { SearchFilterGroup, DynamicFilter } = loadSource("components/common/query-filters")
 
 function nodes(node) {
@@ -79,18 +82,38 @@ function group(saved = {}, templates = {}, normalizeFilters = normalizeAlphaFilt
   return { render, field, click, searches, storage }
 }
 
-test("ownership options preserve numeric zero and both explicit classes", () => {
-  assert.deepEqual(SA_OWNERSHIP_FILTER.options.map((option) => option.value), [1, 2, 0])
+// Values deliberately differ from bc-wqb's so a hard-coded number in the page would fail.
+const meta = {
+  STATE_VALUES: { INIT: 1, SIMULATING: 2, SIMULATED_FAIL: 3, SIMULATED: 4, CHECKED: 5, CANCELLED: 6, ACTIVE: 8, DECOMMISSIONED: 9 },
+  SUBMITTED_STATE_MINIMUM: 7,
+}
+
+test("filter options are the published values, including numeric zero and unknown names", () => {
+  assert.deepEqual(SA_OWNERSHIP_FILTER.options, [{ label: "未区分", value: 0 }, { label: "Own", value: 1 }, { label: "Not-own", value: 2 }])
+  assert.deepEqual(ownershipOptions({ SA_OWN_TYP_NAME_MAPPING: { 3: "new" } }), [{ label: "new", value: 3 }])
+  assert.deepEqual(valueOptions({ 0: "REGULAR", 10: "SUPER" }), [{ label: "REGULAR (0)", value: 0 }, { label: "SUPER (10)", value: 10 }])
+  assert.deepEqual(valueOptions(undefined), [])
 })
 
-test("batch tasks receive explicit SA scope for every ownership selection", () => {
-  for (const values of [[0], [1], [2], [0, 1, 2]]) {
-    const filters = { wqbSaOwnTyp: { in: values }, batchNo: { eq: "batch" }, sharpe: { gt: 5 }, fitness: { gt: 5 } }
-    assert.deepEqual(scopeAlphaBatchQuery(filters), { ...filters, wqbTyp: 10 })
-    assert.equal(filters.wqbTyp, undefined)
-  }
-  assert.deepEqual(scopeAlphaBatchQuery({}), {})
-  assert.deepEqual(scopeAlphaBatchQuery({ wqbTyp: { in: [0] } }), { wqbTyp: { in: [0] } })
+test("platform options merge regional choices and are empty until loaded", () => {
+  const options = platformOptions({ regions: ["USA", "EUR"], neutralizationByRegion: { USA: ["MARKET", "FAST"], EUR: ["MARKET"] }, languages: ["PYTHON"] })
+  assert.deepEqual(options.regionOptions.map((option) => option.value), ["USA", "EUR"])
+  assert.deepEqual(options.neutralizationOptions.map((option) => option.value), ["MARKET", "FAST"])
+  assert.deepEqual(options.languageOptions, [{ label: "PYTHON", value: "PYTHON" }])
+  assert.deepEqual(platformOptions(undefined).regionOptions, [])
+})
+
+test("state colours follow published names and the submitted minimum", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 8, 9].map((state) => alphaStateTone(state, meta)),
+    ["initial", "running", "failed", "simulated", "other", "inactive", "submitted", "inactive"])
+  assert.equal(alphaStateTone(4, undefined), "other")
+})
+
+test("submission is offered only for simulated, not cancelled and not submitted states", () => {
+  const submittable = Object.values(meta.STATE_VALUES).filter((state) => alphaStateActions(state, meta).canSubmit)
+  assert.deepEqual(submittable, [4, 5])
+  assert.deepEqual(alphaStateActions(4, undefined), { running: false, hasResult: false, canUpgrade: false, canSubmit: false })
+  assert.deepEqual(alphaStateActions(2, meta), { running: true, hasResult: false, canUpgrade: false, canSubmit: false })
 })
 
 test("restored unclassified ownership removes conflicting type before the first query", () => {

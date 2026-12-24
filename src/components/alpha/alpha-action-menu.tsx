@@ -31,6 +31,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { apiClient } from "@/lib/api"
 import { useWorkspaceNavigate } from "@/hooks/use-workspace-navigate"
 import { useCrudListRefresh } from "@/hooks/use-crud"
+import { useAlphaMeta } from "@/hooks/use-meta"
+import { alphaStateActions } from "@/lib/wqb-alpha-meta"
 import { ALPHA_COLORS } from "@/lib/wqb-alpha-color"
 import { cn } from "@/lib/utils"
 
@@ -131,11 +133,8 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
         )
     }
 
-    // State conditions (assuming state 10 is Simulated, 20+ is Submitted/Active)
-    const isSimulated = alpha.state >= 10
-    const isSubmitted = alpha.state >= 20
-    const isPending = alpha.state === 5
-    const canUpgradeQuick = alpha.state === 10
+    const { running, hasResult, canUpgrade, canSubmit } = alphaStateActions(alpha.state, useAlphaMeta())
+    const canUpgradeQuick = canUpgrade
         && Boolean(alpha.wqbAlphaId)
         && alpha.settings?.simulationMode === "QUICK"
 
@@ -143,7 +142,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className={cn("h-8 w-8 p-0", selectedColor?.className)} disabled={isLoading || isPending || isColorSaving}>
+                    <Button variant="ghost" className={cn("h-8 w-8 p-0", selectedColor?.className)} disabled={isLoading || running || isColorSaving}>
                         <span className="sr-only">Open menu (Color: {selectedColor?.label ?? (color || "None")})</span>
                         {isColorSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <MoreHorizontal className="h-4 w-4" />}
                     </Button>
@@ -192,7 +191,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
 
                     <DropdownMenuSeparator />
 
-                    {isSimulated && (
+                    {hasResult && (
                         <DropdownMenuItem
                             onClick={() => handleAction(
                                 "Generate Description",
@@ -204,7 +203,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
                         </DropdownMenuItem>
                     )}
 
-                    {isSimulated && (
+                    {hasResult && (
                         <DropdownMenuItem
                             onClick={async () => {
                                 await runNamedTask(
@@ -224,7 +223,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
                         </DropdownMenuItem>
                     )}
 
-                    {isSimulated && (
+                    {hasResult && (
                         <DropdownMenuItem
                             onClick={async () => {
                                 await runNamedTask(
@@ -244,7 +243,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
                         </DropdownMenuItem>
                     )}
 
-                    {!isSubmitted && isSimulated && (
+                    {canSubmit && (
                         <DropdownMenuItem
                             onClick={() => handleAction(
                                 "Submit",

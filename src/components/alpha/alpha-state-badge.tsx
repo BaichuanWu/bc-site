@@ -2,43 +2,26 @@
 
 import * as React from "react"
 import { Badge } from "@/components/ui/badge"
-import { useMeta } from "@/hooks/use-meta"
+import { useAlphaMeta } from "@/hooks/use-meta"
+import { alphaStateTone, type AlphaStateTone } from "@/lib/wqb-alpha-meta"
 
-// State names come from bc-wqb through GET /meta; this file only owns colours.
-const ALPHA_META_MODEL = "QuantsWqbAlpha"
-const ALPHA_STATE_MAPPING = "STATE_NAME_MAPPING"
-
-const getStateVariant = (state: number) => {
-    if (state === 0) return "outline"
-    if (state === 5 || state === 50) return "secondary"
-    if (state === 8) return "destructive"
-    return "default"
-}
-
-const getStateClassName = (state: number) => {
-    if (state === 5) return "bg-yellow-500 hover:bg-yellow-600 text-white"
-    if (state === 10) return "bg-blue-500 hover:bg-blue-600"
-    if (state === 20) return "bg-green-500 hover:bg-green-600"
-    return undefined
-}
-
-export function useAlphaStateOptions() {
-    const { getOptions } = useMeta()
-    return React.useMemo(
-        () => getOptions(ALPHA_META_MODEL, ALPHA_STATE_MAPPING).map((option) => ({
-            label: `${option.label} (${option.value})`,
-            value: option.value,
-        })),
-        [getOptions],
-    )
+// State names and values come from bc-wqb through GET /meta; this file only owns colours.
+const TONE_STYLES: Record<AlphaStateTone, { variant: React.ComponentProps<typeof Badge>["variant"]; className?: string }> = {
+    initial: { variant: "outline" },
+    running: { variant: "secondary", className: "bg-yellow-500 hover:bg-yellow-600 text-white" },
+    failed: { variant: "destructive" },
+    simulated: { variant: "default", className: "bg-blue-500 hover:bg-blue-600" },
+    submitted: { variant: "default", className: "bg-green-500 hover:bg-green-600" },
+    inactive: { variant: "secondary" },
+    other: { variant: "default" },
 }
 
 export function AlphaStateBadge({ state, isPnlValid }: { state: number, isPnlValid?: boolean }) {
-    const { getLabel } = useMeta()
-    const name = getLabel(ALPHA_META_MODEL, ALPHA_STATE_MAPPING, state)
+    const meta = useAlphaMeta()
+    const name = meta?.STATE_NAME_MAPPING[state] ?? String(state)
     if (isPnlValid === false) {
         return <Badge variant="destructive">{name}</Badge>
     }
 
-    return <Badge variant={getStateVariant(state)} className={getStateClassName(state)}>{name}</Badge>
+    return <Badge {...TONE_STYLES[alphaStateTone(state, meta)]}>{name}</Badge>
 }

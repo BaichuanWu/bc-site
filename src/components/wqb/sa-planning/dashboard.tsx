@@ -7,8 +7,10 @@ import { ListPageShell } from "@/components/common/list-page-shell"
 import { DataTable } from "@/components/common/data-table"
 import { Button } from "@/components/ui/button"
 import { SearchFilterGroup, type SearchFilterItem, type FilterClause } from "@/components/common/query-filters"
-import { SA_OWNERSHIP_FILTER } from "@/lib/wqb-alpha-filters"
-import { WQB_REGION_OPTIONS } from "@/lib/wqb-platform"
+import { saOwnershipFilter } from "@/lib/wqb-alpha-filters"
+import { ownershipOptions } from "@/lib/wqb-alpha-meta"
+import { useAlphaMeta } from "@/hooks/use-meta"
+import { usePlatformOptions } from "@/hooks/use-platform-settings"
 import { fetcher } from "@/lib/api"
 import { errorText } from "@/lib/wqb-osmosis"
 import { saPlanningInput, type SAPlanningDefaults, type SAPlan, type SARegionPlan } from "@/lib/wqb-sa-planning"
@@ -30,6 +32,9 @@ export function SAPlanningDashboard() {
 }
 
 function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
+  const alphaMeta = useAlphaMeta()
+  const ownership = ownershipOptions(alphaMeta)
+  const { regionOptions, error: settingsError, retry: retrySettings } = usePlatformOptions()
   const [result, setResult] = React.useState<SAPlan | null>(null)
   const [secondLayerEnabled, setSecondLayerEnabled] = React.useState(false)
   const [error, setError] = React.useState("")
@@ -40,8 +45,8 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
   const [appliedPcMax, setAppliedPcMax] = React.useState(defaults.pc)
   const clearResult = () => { setResult(null); setError("") }
   const task = useSAPlanningTask((plan, request) => {
-    if (plan.correlationSemanticsVersion !== 2 || !plan.groups.every(group => group.matrix)) {
-      setError("当前服务未返回有方向相关性矩阵方案，请更新服务后重新计算。")
+    if (plan.correlationSemanticsVersion !== 2 || ![...plan.groups, ...(plan.secondLayer?.groups ?? [])].every(group => group.matrix?.statuses)) {
+      setError("这份方案缺少相关性矩阵状态，请重新计算。")
       return
     }
     setAppliedPcMax(request.pc)
@@ -52,17 +57,17 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
     if (busy) return
     clearResult()
     try {
-      await task.start(saPlanningInput(filters, secondLayerEnabled))
+      await task.start(saPlanningInput(filters, { bounds: defaults.bounds, ownershipValues: ownership.map(option => option.value) }, secondLayerEnabled))
     } catch (cause) { setError(cause instanceof Error && !('response' in cause) ? cause.message : errorText(cause)) }
   }
   const fields: SearchFilterItem[] = [
-    { key: "region", label: "Region", type: "text", options: WQB_REGION_OPTIONS },
+    { key: "region", label: "Region", type: "text", options: regionOptions },
     { key: "delay", label: "Delay", type: "number", operators: ["eq"] },
     { key: "sharpe", label: "Sharpe Constraints", type: "number", operators: ["gt"] },
     { key: "fitness", label: "Fitness Score", type: "number", operators: ["gt"] },
     { key: "sc", label: "Self Corr (SC)", type: "number", operators: ["lt"] },
     { key: "pc", label: "Production Corr (PC)", type: "number", operators: ["lt"] },
-    SA_OWNERSHIP_FILTER,
+    saOwnershipFilter(ownership),
     { key: "universe", label: "Universe", type: "text", operators: ["eq"] },
     { key: "batchNo", label: "Batch No", type: "text", operators: ["eq"] },
   ]
@@ -74,11 +79,12 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
   )
   return <>
     <div className="rounded-lg border bg-muted/30 p-4 text-sm space-y-2">
-      <p className="font-medium">固定查询 SA（Super）且 state=10（已回测）。Region、Delay、Sharpe 下限、Fitness 下限、PC 上限均为必填；SC 上限、SA 归属、Universe 和 Batch No 可选；填写 SC 上限时排除 SC 未知的候选；归属不选时不限制。</p>
+      <p className="font-medium">固定查询 SA（Super）中已回测的 Alpha。Region、Delay、Sharpe 下限、Fitness 下限、PC 上限均为必填；SC 上限、SA 归属、Universe 和 Batch No 可选；填写 SC 上限时排除 SC 未知的候选；归属不选时不限制。</p>
       <p>同一 Region 内，假设提交后的后续 PC 推演值 = max（平台 PC，当前 Alpha 为目标、此前同 Region 候选为对比对象的有方向相关性）。按必填 Region、Delay 与指标筛选候选后，以 Region 分组；Universe 可选，不拆分同 Region 的对比池。</p>
       <p>平台 PC 来自本地保存的平台记录，其基线与新鲜度未经本次验证。两两相关性按目标 IS 与对比方完整 PnL 的每日变化、在批次窗口内计算，本地推演严格只代表假设提交后的后续 PC，不能作为平台提供的 PC。每手工提交一个 Alpha 后，请重新计算并在平台核验。</p>
     </div>
-    <div className="flex flex-wrap gap-3 text-sm font-medium"><span>WQB Typ = Super (10)</span><span>State = Simulated (10)</span></div>
+    <div className="flex flex-wrap gap-3 text-sm font-medium"><span>WQB Typ = Super</span><span>State = {defaults.states.map(state => `${alphaMeta?.STATE_NAME_MAPPING[state] ?? "…"} (${state})`).join(", ")}</span></div>
+    {settingsError && <div role="alert">Region 选项加载失败：{errorText(settingsError)} <Button variant="outline" onClick={() => void retrySettings()}>重试</Button></div>}
     <fieldset disabled={busy} className="space-y-3">
       <label className="flex items-center gap-2 text-sm font-medium">
         <Checkbox checked={secondLayerEnabled} onCheckedChange={checked => { setSecondLayerEnabled(checked === true); clearResult() }} />

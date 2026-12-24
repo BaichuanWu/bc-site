@@ -7,7 +7,12 @@ const source = fs.readFileSync(new URL("../src/lib/wqb-sa-planning.ts", import.m
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
 const loaded = { exports: {} }
 new Function("exports", "module", compiled)(loaded.exports, loaded)
-const { saPlanningInput, protectionChecks } = loaded.exports
+const { saPlanningInput: planningInput, protectionChecks } = loaded.exports
+const rules = {
+  bounds: { sharpeMin: {}, fitnessMin: {}, pc: { gt: 0, le: 1 }, sc: { gt: -1, le: 1 }, delay: { ge: 0 } },
+  ownershipValues: [0, 1, 2],
+}
+const saPlanningInput = (values, secondLayer) => planningInput(values, rules, secondLayer)
 const filters = () => ({ region: { in: ["ASI"] }, delay: { eq: 1 }, sharpe: { gt: 5 }, fitness: { gt: 5 }, pc: { lt: 0.5 } })
 
 test("Alpha-style required controls map to strict planning requirements", () => {
@@ -92,16 +97,22 @@ test("invalid SC bounds or operators fail validation", () => {
   assert.throws(() => saPlanningInput(values, true), /第二层 SC/)
 })
 
-test("protection rows derive from the protected-target by early-peer matrix", () => {
+test("bounds and ownership values come from the published rules", () => {
+  const custom = { bounds: { ...rules.bounds, pc: { gt: 0, le: .4 }, sharpeMin: { ge: 6 } }, ownershipValues: [7] }
+  assert.throws(() => planningInput(filters(), { ...custom, bounds: { ...custom.bounds, sharpeMin: {} } }), /PC 上限必须大于 0 且不超过 0.4/)
+  assert.throws(() => planningInput(filters(), custom), /Sharpe 下限必须不小于 6/)
+  const owned = { ...filters(), wqbSaOwnTyp: { in: [7] } }
+  assert.deepEqual(planningInput(owned, { ...rules, ownershipValues: [7] }).wqbSaOwnTyp, [7])
+})
+
+test("protection rows show the planner's PCs and statuses without recomputing them", () => {
   const group = {
     candidates: [{ id: 2, wqbAlphaId: "W2" }, { id: 3, wqbAlphaId: "W3" }],
     firstLayerAfterSecond: [{ id: 1, wqbAlphaId: "W1", platformPc: .3, hypotheticalPc: .3 }],
-    protectionMatrix: { targetIds: [1], peerIds: [2, 3], values: [[.45, null]] },
+    protectionMatrix: { targetIds: [1], peerIds: [2, 3], values: [[.45, null]], hypotheticalPcs: [[.46, null]], statuses: [["unchanged", "unknown"]] },
   }
   assert.deepEqual(protectionChecks(group), [
-    { alphaId: 2, wqbAlphaId: "W2", protectedAlphaId: 1, protectedWqbAlphaId: "W1", platformPc: .3, correlation: .45, hypotheticalPc: .45, status: "increase" },
+    { alphaId: 2, wqbAlphaId: "W2", protectedAlphaId: 1, protectedWqbAlphaId: "W1", platformPc: .3, correlation: .45, hypotheticalPc: .46, status: "unchanged" },
     { alphaId: 3, wqbAlphaId: "W3", protectedAlphaId: 1, protectedWqbAlphaId: "W1", platformPc: .3, correlation: null, hypotheticalPc: null, status: "unknown" },
   ])
-  group.protectionMatrix.values = [[.3, .1]]
-  assert.deepEqual(protectionChecks(group).map(row => row.status), ["unchanged", "unchanged"])
 })

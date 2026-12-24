@@ -1,4 +1,8 @@
+/** Allowed range of one planning parameter, as bc-wqb validates it. */
+export type SAParameterBound = { gt?: number; ge?: number; lt?: number; le?: number }
+export type SAPlanningBounds = Record<"sharpeMin" | "fitnessMin" | "pc" | "sc" | "delay", SAParameterBound>
 export type SAPlanningDefaults = {
+  bounds: SAPlanningBounds
   states: number[]; sharpeMin: number; fitnessMin: number; pc: number
   maxCandidates: number | null; searchNodeBudget: number; inventoryLimit: number | null
 }
@@ -8,10 +12,14 @@ export type SAPlanCandidate = {
   conflictingIds: number[]; unknownPairIds: number[]
 }
 export type SAPlanStep = SAPlanCandidate & { order: number; regionOrder: number; hypotheticalPc: number }
-export type SAPlanPair = { alphaId: number; peerAlphaId: number; correlation: number | null }
+export type SAMatrixStatus = "self" | "compatible" | "conflict" | "unknown"
+export type SAProtectionStatus = "unchanged" | "increase" | "unknown"
 /** Directed evidence: values[row][column] is row target after column peer; null is unknown. */
-export type SAEvidenceMatrix = { ids: number[]; values: (number | null)[][] }
-export type SAProtectionMatrix = { targetIds: number[]; peerIds: number[]; values: (number | null)[][] }
+export type SAEvidenceMatrix = { ids: number[]; values: (number | null)[][]; statuses: SAMatrixStatus[][] }
+export type SAProtectionMatrix = {
+  targetIds: number[]; peerIds: number[]; values: (number | null)[][]
+  hypotheticalPcs: (number | null)[][]; statuses: SAProtectionStatus[][]
+}
 export type SARegionPlan = {
   region: string; eligibleCount: number; selectedCount: number; countUpperBound: number
   optimizerStatus: string; sequence: SAPlanStep[]; candidates: SAPlanCandidate[]
@@ -21,7 +29,7 @@ export type SAPlanningThresholds = { sharpeMin: number; fitnessMin: number; pc: 
 export type SAProtectionCheck = {
   alphaId: number; wqbAlphaId: string | null; protectedAlphaId: number; protectedWqbAlphaId: string | null
   platformPc: number; correlation: number | null; hypotheticalPc: number | null
-  status: "unchanged" | "increase" | "unknown"
+  status: SAProtectionStatus
 }
 export type SASecondRegionPlan = SARegionPlan & {
   safeCount: number; safeCandidateIds: number[]; protectedIds: number[]
@@ -58,7 +66,21 @@ export type SAPlanningInput = {
   secondLayer?: SAPlanningThresholds
 }
 
-export function saPlanningInput(filters: Record<string, import("@/components/common/query-filters").FilterClause>, secondLayerEnabled = false): SAPlanningInput {
+const boundText = ({ gt, ge, lt, le }: SAParameterBound) => [
+  gt !== undefined && `大于 ${gt}`, ge !== undefined && `不小于 ${ge}`,
+  lt !== undefined && `小于 ${lt}`, le !== undefined && `不超过 ${le}`,
+].filter(Boolean).join(" 且")
+
+function requireWithin(value: number, bound: SAParameterBound, label: string) {
+  const { gt = -Infinity, ge = -Infinity, lt = Infinity, le = Infinity } = bound
+  if (!(value > gt && value >= ge && value < lt && value <= le)) throw new Error(`${label}必须${boundText(bound)}。`)
+  return value
+}
+
+/** `rules` come from the API: parameter bounds and the published ownership values. */
+export type SAPlanningRules = { bounds: SAPlanningBounds; ownershipValues: readonly number[] }
+
+export function saPlanningInput(filters: Record<string, import("@/components/common/query-filters").FilterClause>, { bounds, ownershipValues }: SAPlanningRules, secondLayerEnabled = false): SAPlanningInput {
   const regions = filters.region?.in
   if (!Array.isArray(regions) || !regions.length || regions.some(region => typeof region !== "string" || !/^[A-Z][A-Z0-9_]*$/.test(region))) {
     throw new Error("Region 为必填项，请选择至少一个地区。")
@@ -71,19 +93,18 @@ export function saPlanningInput(filters: Record<string, import("@/components/com
     }
     return value
   }
-  const delay = numberValue("delay", "eq", "Delay")
-  if (!Number.isInteger(delay) || delay < 0) throw new Error("Delay 必须是非负整数。")
+  const delay = requireWithin(numberValue("delay", "eq", "Delay"), bounds.delay, "Delay ")
+  if (!Number.isInteger(delay)) throw new Error("Delay 必须是整数。")
   const requirements = (second = false): SAPlanningThresholds => {
     const prefix = second ? "第二层 " : ""
-    const sharpeMin = numberValue(second ? "secondSharpe" : "sharpe", "gt", `${prefix}Sharpe 下限`)
-    const fitnessMin = numberValue(second ? "secondFitness" : "fitness", "gt", `${prefix}Fitness 下限`)
-    const pc = numberValue(second ? "secondPc" : "pc", "lt", `${prefix}PC 上限`)
-    if (pc <= 0 || pc > 1) throw new Error(`${prefix}PC 上限必须大于 0 且不超过 1。`)
+    const bounded = (key: string, operator: string, name: string, bound: SAParameterBound) =>
+      requireWithin(numberValue(key, operator, `${prefix}${name}`), bound, `${prefix}${name}`)
+    const sharpeMin = bounded(second ? "secondSharpe" : "sharpe", "gt", "Sharpe 下限", bounds.sharpeMin)
+    const fitnessMin = bounded(second ? "secondFitness" : "fitness", "gt", "Fitness 下限", bounds.fitnessMin)
+    const pc = bounded(second ? "secondPc" : "pc", "lt", "PC 上限", bounds.pc)
     const scKey = second ? "secondSc" : "sc"
     if (!filters[scKey]) return { sharpeMin, fitnessMin, pc }
-    const sc = numberValue(scKey, "lt", `${prefix}SC 上限`)
-    if (sc <= -1 || sc > 1) throw new Error(`${prefix}SC 上限必须大于 -1 且不超过 1。`)
-    return { sharpeMin, fitnessMin, pc, sc }
+    return { sharpeMin, fitnessMin, pc, sc: bounded(scKey, "lt", "SC 上限", bounds.sc) }
   }
   const first = requirements()
   const secondLayer = secondLayerEnabled ? requirements(true) : undefined
@@ -95,8 +116,8 @@ export function saPlanningInput(filters: Record<string, import("@/components/com
   }
   const ownershipClause = filters.wqbSaOwnTyp
   const ownership = ownershipClause?.in
-  if (ownershipClause && (Object.keys(ownershipClause).length !== 1 || !Array.isArray(ownership) || !ownership.length || ownership.some(value => typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 2))) {
-    throw new Error("SA 归属请选择 Own、Not-own 或未区分。")
+  if (ownershipClause && (Object.keys(ownershipClause).length !== 1 || !Array.isArray(ownership) || !ownership.length || ownership.some(value => typeof value !== "number" || !ownershipValues.includes(value)))) {
+    throw new Error("SA 归属请从列出的选项中选择。")
   }
   const selected = regions as string[]
   return { region: selected.length === 1 ? selected[0] : selected, delay, ...first,
@@ -105,19 +126,15 @@ export function saPlanningInput(filters: Record<string, import("@/components/com
     ...(ownershipClause ? { wqbSaOwnTyp: ownership as number[] } : {}) }
 }
 
-/** Per-pair protection rows derived from the protection matrix (peer-major order). */
+/** Per-pair rows of the protection matrix (peer-major order); values and statuses are the planner's. */
 export function protectionChecks(group: SASecondRegionPlan): SAProtectionCheck[] {
   const first = new Map(group.firstLayerAfterSecond.map(row => [row.id, row]))
   const early = new Map(group.candidates.map(candidate => [candidate.id, candidate]))
-  const { targetIds, peerIds, values } = group.protectionMatrix
+  const { targetIds, peerIds, values, hypotheticalPcs, statuses } = group.protectionMatrix
   return peerIds.flatMap((peer, column) => targetIds.map((target, row) => {
     const protectedRow = first.get(target)
-    const platformPc = protectedRow?.platformPc ?? 0
-    const raw = values[row]?.[column]
-    const correlation = raw != null && Number.isFinite(raw) ? raw : null
-    const hypotheticalPc = correlation === null ? null : Math.max(platformPc, correlation)
-    const status: SAProtectionCheck["status"] = hypotheticalPc === null ? "unknown" : hypotheticalPc > platformPc ? "increase" : "unchanged"
     return { alphaId: peer, wqbAlphaId: early.get(peer)?.wqbAlphaId ?? null, protectedAlphaId: target,
-      protectedWqbAlphaId: protectedRow?.wqbAlphaId ?? null, platformPc, correlation, hypotheticalPc, status }
+      protectedWqbAlphaId: protectedRow?.wqbAlphaId ?? null, platformPc: protectedRow?.platformPc ?? 0,
+      correlation: values[row][column], hypotheticalPc: hypotheticalPcs[row][column], status: statuses[row][column] }
   }))
 }
