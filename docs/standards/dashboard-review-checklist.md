@@ -38,8 +38,7 @@
 - 新页面如果需要 title mapping、workspace label 或导航入口，是否同步更新
 
 ## WQB
-- 是否只保留 `WQB Alpha` 作为一级入口
-- 是否误恢复 `WQB AI Agent`
+- WQB 一级入口是否只有 `dashboard-ui.md` 批准的那几个
 
 ## Anti-Patterns
 - 页面根节点新增 `p-6`、`px-6 py-*`

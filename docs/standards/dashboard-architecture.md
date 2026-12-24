@@ -8,7 +8,7 @@
 
 规则：
 - 壳层组件表达页面级结构，不表达具体资源语义。
-- 组合组件表达列表、详情、筛选、分页这类通用工作流，不表达 `agent/workflow/wqb` 这类资源特例。
+- 组合组件表达列表、详情、筛选、分页这类通用工作流，不表达 `alpha/knowledge/task` 这类资源特例。
 - 内容组件表达展示能力，不表达页面导航或返回来源。
 - 如果一个组件的 prop 或内部判断开始依赖具体模块名、页面路径、来源页语义，通常说明层级设计已经偏了。
 
@@ -43,7 +43,7 @@
 - 承接列表页整体结构。
 - 不负责数据获取。
 - 不负责列表内部的业务行为。
-- 不感知当前列表是 `agent`、`workflow` 还是其他资源。
+- 不感知当前列表是 `alpha`、`knowledge` 还是其他资源。
 
 ### CrudLayout
 - 负责列表页常规数据组织能力：
@@ -97,7 +97,7 @@
 - 为同一类资源分别维护一套 `CreatePage` 和一套 `EditPage` UI，而它们只是在参数和加载行为上不同。
 - 在 `DataTable` 外层继续叠加多个 `overflow-auto/hidden/scroll` 容器，并期望 sticky header 仍然稳定工作。
 - 在公共组件内部写死某个资源模块、来源页或固定路由语义。
-- 通过 prop 命名把通用组件绑死到当前业务，例如 `agentActions`、`workflowBackTo` 这类上下文泄漏。
+- 通过 prop 命名把通用组件绑死到当前业务，例如 `alphaActions`、`knowledgeBackTo` 这类上下文泄漏。
 
 ## File Organization Guidance
 - 公共壳层放在 `src/components/common`

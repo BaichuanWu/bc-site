@@ -1,0 +1,4 @@
+- [x] Remove the pages, components, hooks, helpers, navigation entries and tab titles.
+- [x] Remove code and packages that only those pages used.
+- [x] Update docs and the approved top-level page list.
+- [x] Run lint, `tsc --noEmit`, dashboard standards, API casing, node tests and the production build.

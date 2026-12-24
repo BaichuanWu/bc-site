@@ -40,7 +40,7 @@ node --test scripts/test-*.mjs
 pnpm build
 ```
 
-`scripts/test-llm-model-management.mjs` 与 `scripts/verify-*.mjs` 用 Playwright 打开正在运行的站点，需要先启动前后端。
+`scripts/verify-*.mjs` 用 Playwright 打开正在运行的站点，需要先启动前后端。
 
 ## 部署
 

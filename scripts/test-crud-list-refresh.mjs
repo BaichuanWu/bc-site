@@ -82,7 +82,7 @@ test("repeated confirmed colors and clear remain updateable during refresh", asy
 test("refresh targets all endpoint queries without erasing inactive or unrelated caches", async () => {
   const filteredKey = `${endpoint}?query=color&offset=50&limit=50`
   const inactiveKey = `${endpoint}?offset=100&limit=50`
-  const unrelatedKeys = ["/agent/agent?offset=0", `${endpoint}/7`, `${endpoint}-other?offset=0`]
+  const unrelatedKeys = ["/sys/tasks?offset=0", `${endpoint}/7`, `${endpoint}-other?offset=0`]
   const { cache, revalidators, refresh } = fixture(
     [key, filteredKey, inactiveKey, ...unrelatedKeys].map((key) => [key, rows("GREEN")]),
   )

@@ -24,11 +24,7 @@ Dashboard 必须呈现统一、可预测的工作台体验。页面外层结构�
 
 ## Approved Top-Level Pages
 - `Overview`
-- `WQB Alpha`
-- `Workflow`
-- `Knowledge`
-- `Agents`
-- `LLM Config`
+- WQB：`Alpha`、`Osmosis`、`Score`、`SA 提交规划`、`Knowledge`
 - `System Tasks`
 
 ## List Page Structure
@@ -81,6 +77,5 @@ Dashboard 必须呈现统一、可预测的工作台体验。页面外层结构�
 - 附属页面可以打开为 tab，但不得因为特殊处理破坏上述关闭规则。
 
 ## WQB Rules
-- `WQB Alpha` 是 WQB 模块当前唯一一级入口。
+- WQB 模块的一级入口只有上面列出的五个。
 - `Alpha Analysis` 是附属页面，不作为一级导航页。
-- 不再保留 `WQB AI Agent` 一级页面。

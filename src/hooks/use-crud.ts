@@ -1,7 +1,6 @@
 import * as React from "react"
 import useSWR, { useSWRConfig } from "swr"
-import { apiClient, fetcher } from "@/lib/api"
-import { toast } from "sonner"
+import { fetcher } from "@/lib/api"
 
 export type SortEntry = { key: string; dir: 'asc' | 'desc' }
 type CrudListResponse<T> = {
@@ -87,49 +86,6 @@ export function useCrud<T extends { id: string | number }>(
         return { data: resolvedData, total: resolvedTotal }
     }, [resultData])
 
-    const [isDialogOpen, setIsDialogOpen] = React.useState(false)
-    const [editingItem, setEditingItem] = React.useState<T | null>(null)
-    const [isSaving, setIsSaving] = React.useState(false)
-
-    const handleOpenDialog = React.useCallback((item?: T) => {
-        setEditingItem(item || null)
-        setIsDialogOpen(true)
-    }, [])
-
-    const handleCloseDialog = React.useCallback(() => {
-        setIsDialogOpen(false)
-        setEditingItem(null)
-    }, [])
-
-    const handleSave = React.useCallback(async (payload: Partial<T>) => {
-        try {
-            setIsSaving(true)
-            if (!endpoint) throw new Error("Cannot save without a CRUD endpoint")
-            if (editingItem) {
-                await apiClient.put(endpoint, { ...payload, id: editingItem.id })
-            } else {
-                await apiClient.post(endpoint, payload)
-            }
-            handleCloseDialog()
-            mutate()
-        } catch {
-            toast.error("Failed to save data")
-        } finally {
-            setIsSaving(false)
-        }
-    }, [editingItem, endpoint, handleCloseDialog, mutate])
-
-    const handleDelete = React.useCallback(async (id: string | number) => {
-        if (!confirm("Are you sure you want to delete this item?")) return
-        try {
-            if (!endpoint) throw new Error("Cannot delete without a CRUD endpoint")
-            await apiClient.delete(endpoint, { params: { id } })
-            mutate()
-        } catch {
-            toast.error("Failed to delete data")
-        }
-    }, [endpoint, mutate])
-
     // Sort helper that also resets page to avoid double requests
     const updateSorts = React.useCallback((updater: SortEntry[] | ((prev: SortEntry[]) => SortEntry[])) => {
         setSorts(updater)
@@ -147,19 +103,11 @@ export function useCrud<T extends { id: string | number }>(
         total,
         sorts,
         updateSorts,
-        isDialogOpen,
-        editingItem,
-        isSaving,
-        handleOpenDialog,
-        handleCloseDialog,
-        handleSave,
-        handleDelete,
         mutate
     }), [
         data, isLoading, isValidating,
         page, pageSize, total, sorts, updateSorts,
-        isDialogOpen, editingItem, isSaving, mutate,
-        handleOpenDialog, handleCloseDialog, handleSave, handleDelete
+        mutate
     ])
 
     return result

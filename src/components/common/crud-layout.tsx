@@ -29,7 +29,6 @@ export type CrudLayoutProps<T extends { id: string | number }> = {
     icon?: LucideIcon
     description?: string
     addButtonLabel?: string
-    searchPlaceholder?: string
     onAdd?: () => void
     headerActions?: React.ReactNode
     embedded?: boolean

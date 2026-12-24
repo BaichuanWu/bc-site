@@ -8,10 +8,7 @@ import {
     LineChart,
     ChevronDown,
     ChevronRight,
-    Bot,
     Activity,
-    FlaskConical,
-    Workflow,
     type LucideIcon,
 } from "lucide-react"
 
@@ -48,30 +45,6 @@ const NAV_ITEMS: NavItem[] = [
                     { title: "Knowledge", href: "/dashboard/wqb/knowledge" },
                 ]
             }
-        ]
-    },
-    {
-        title: "Workflow",
-        icon: Workflow,
-        children: [
-            { title: "Workflow Studio", href: "/dashboard/workflow" },
-            { title: "Workflow Runs", href: "/dashboard/workflow-instances" },
-        ]
-    },
-    {
-        title: "Research",
-        icon: FlaskConical,
-        children: [
-            { title: "Research Runs", href: "/dashboard/research" },
-        ]
-    },
-    {
-        title: "Agent Management",
-        icon: Bot,
-        children: [
-            { title: "Conversation", href: "/dashboard/conversation" },
-            { title: "Agents", href: "/dashboard/agent" },
-            { title: "LLM Config", href: "/dashboard/agent/llm" },
         ]
     },
     {

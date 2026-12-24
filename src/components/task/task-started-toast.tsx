@@ -25,7 +25,7 @@ function TaskStartedToast({ taskId, toastId, onOpen }: TaskStartedToastProps) {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <div className="text-sm font-semibold">Workflow started successfully</div>
+          <div className="text-sm font-semibold">Task started</div>
           <div className="text-xs text-muted-foreground">
             Task #{taskId} is running. Click to open the task detail page.
           </div>

@@ -33,7 +33,6 @@ import { TaskProgressBar } from '@/components/common/task-progress-bar'
 import { type TaskEventRecord, type TaskStatus } from '@/types/task'
 import { useWorkspaceNavigate } from '@/hooks/use-workspace-navigate'
 import { useWorkspaceTabTitle } from '@/hooks/use-workspace-tab-title'
-import { WorkflowRunView } from '@/components/task/workflow-run-view'
 import { 
     mapStatusToServerState, 
     mapStatusToName, 
@@ -226,8 +225,6 @@ export default function TaskDetailPage() {
                             </CardContent>
                         </Card>
                     ) : null}
-
-                    <WorkflowRunView events={displayEvents} />
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                         {/* Left: Progress & Metadata */}

@@ -12,12 +12,6 @@ const BANNED_TOKENS = [
   "task_id",
   "session_id",
   "task_ids",
-  "workflow_id",
-  "definition_json",
-  "agent_classes",
-  "config_specs",
-  "node_types",
-  "edge_types",
   "today_submitted",
   "rate_limit",
   "last_fetch_time",
@@ -31,14 +25,7 @@ const BANNED_TOKENS = [
   "related_object_id",
   "raw_status",
   "document_status",
-  "agent_id",
-  "agent_class",
-  "version_description",
-  "config_json",
   "is_active",
-  "model_name",
-  "api_key",
-  "base_url",
 ]
 
 const BANNED_TOKEN_PATTERN = new RegExp(`\\b(${BANNED_TOKENS.join("|")})\\b`, "g")

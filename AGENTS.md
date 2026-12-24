@@ -12,8 +12,7 @@ bc-site 是 bc-wqb 业务的 Web 界面，只做页面、交互和前端状态�
 
 ## 前端约定
 
-- 接口请求与响应字段、本地记录类型、筛选键用 `camelCase`；页面、hooks、界面模型里不出现后端的 `snake_case`。Workflow DSL JSON 是唯一例外：`run_defaults`、`agent_id` 等字段在 DSL 编辑与模型辅助代码里保持原样。
-- 工作流编辑的共用逻辑放在 `src/lib/workflow-studio.ts`；页面和 hooks 不各写一份表单回填、模板套用、任务参数合并或 Agent 选项过滤。
+- 接口请求与响应字段、本地记录类型、筛选键用 `camelCase`；页面、hooks、界面模型里不出现后端的 `snake_case`。
 - 可复用的界面行为放 `src/components/common`；`src/lib/*` 只放领域数据变换和请求载荷，不放组件事件处理。
 - 改仪表盘结构前读 `docs/standards/dashboard-architecture.md`；列表页与详情页使用共用的壳、布局、表格和标签页，优先用 `useCrud`、`normalizeCrudListResponse` 和通用 API 工具。
 

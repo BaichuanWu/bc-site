@@ -17,12 +17,12 @@ function tab(pathname, title) {
 
 test("stored tabs are kept and Overview is restored when absent", () => {
   const state = ensureWorkspaceDefaults({
-    tabs: [tab("/dashboard/research", "Research"), tab("/dashboard/wqb/knowledge", "WQB Knowledge")],
+    tabs: [tab("/dashboard/sys-task", "System Tasks"), tab("/dashboard/wqb/knowledge", "WQB Knowledge")],
     activeTabKey: "/dashboard/wqb/knowledge",
   })
   assert.equal(state.activeTabKey, "/dashboard/wqb/knowledge")
   assert.deepEqual(state.tabs.map(({ pathname }) => pathname), [
-    "/dashboard", "/dashboard/research", "/dashboard/wqb/knowledge",
+    "/dashboard", "/dashboard/sys-task", "/dashboard/wqb/knowledge",
   ])
   assert.equal(state.tabs[0].closable, false)
 })

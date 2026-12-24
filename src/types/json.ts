@@ -23,7 +23,3 @@ export function getJsonObject(value: unknown): JsonObject | undefined {
 export function getJsonArray(value: unknown): JsonArray | undefined {
   return isJsonArray(value) ? value : undefined
 }
-
-export function getJsonString(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback
-}

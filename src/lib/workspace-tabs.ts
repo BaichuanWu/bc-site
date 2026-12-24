@@ -67,17 +67,10 @@ export function isDashboardPath(pathname: string) {
 
 export function getWorkspaceTitleFallback(pathname: string) {
   if (pathname === "/dashboard") return "Overview"
-  if (pathname === "/dashboard/conversation") return "Conversation"
   if (/^\/dashboard\/conversation\/[^/]+$/.test(pathname)) return "Conversation"
-  if (pathname === "/dashboard/agent") return "Agents"
-  if (pathname === "/dashboard/agent/new") return "New Agent"
   if (/^\/dashboard\/agent\/[^/]+$/.test(pathname)) return "Agent"
-  if (pathname === "/dashboard/workflow") return "Workflow"
-  if (pathname === "/dashboard/workflow-instances") return "Workflow Runs"
   if (/^\/dashboard\/workflow-instances\/[^/]+$/.test(pathname)) return "Workflow Run"
-  if (pathname === "/dashboard/workflow/new") return "New Workflow"
   if (/^\/dashboard\/workflow\/[^/]+$/.test(pathname)) return "Workflow"
-  if (pathname === "/dashboard/research") return "Research"
   if (/^\/dashboard\/research\/[^/]+$/.test(pathname)) return "Research"
   if (pathname === "/dashboard/sys-task") return "System Tasks"
   if (/^\/dashboard\/sys-task\/[^/]+$/.test(pathname)) return "Task"
