@@ -1,0 +1,2 @@
+- [x] Remove the edit dialog and request.
+- [x] Run the checks and click Simulate against a stub API.
