@@ -12,7 +12,7 @@ export const SA_OWNERSHIP_FILTER: SearchFilterItem = {
 }
 
 // Retired columns may linger in saved filters and templates; they are never sent.
-const RETIRED_ALPHA_FILTER_KEYS = ["bc", "warnCount", "failCount"]
+const RETIRED_ALPHA_FILTER_KEYS = ["bc", "warnCount", "failCount", "trendScore", "intergrityScore"]
 
 export const normalizeAlphaFilters: FilterNormalizer = (filters, changedKey) => {
     const next = { ...filters }

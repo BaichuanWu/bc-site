@@ -14,10 +14,6 @@ export interface SystemMeta {
     models: {
         [modelName: string]: ModelMeta
     }
-    system: {
-        version: string
-        environment: string
-    }
 }
 
 export const useMeta = () => {

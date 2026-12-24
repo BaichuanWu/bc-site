@@ -5,9 +5,9 @@ import ts from "typescript"
 
 const source = fs.readFileSync(new URL("../src/lib/wqb-alpha-correlation.ts", import.meta.url), "utf8")
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-const module = { exports: {} }
-new Function("exports", "module", compiled)(module.exports, module)
-const { parseAlphaCorrelationInput: parse } = module.exports
+const loaded = { exports: {} }
+new Function("exports", "module", compiled)(loaded.exports, loaded)
+const { parseAlphaCorrelationInput: parse } = loaded.exports
 
 test("mixed separators and duplicates preserve local ID order", () => {
   assert.deepEqual(parse("7, 3\n7；9，3  4;9", "alphaIds"), { alphaIds: [7, 3, 9, 4] })

@@ -24,6 +24,7 @@ import {
   scheduleTimeText,
   stateDotClass,
   triggerText,
+  zoneLabel,
   type BoardSchedule,
   type TaskBoard,
   type TaskListRow,
@@ -58,7 +59,7 @@ function ScheduleCalendar({ board, offsetMinutes }: { board: TaskBoard; offsetMi
     .reverse()
   return (
     <div className="flex flex-col gap-2">
-      <div className="text-xs font-medium">近 {CALENDAR_DAYS} 天定时运行（纽约日期）</div>
+      <div className="text-xs font-medium">近 {CALENDAR_DAYS} 天定时运行（{zoneLabel(board.schedules[0].timezone)}日期）</div>
       <div className="overflow-x-auto">
         <table className="text-[11px]">
           <thead>
@@ -287,7 +288,7 @@ export function TaskRunsDrawer({ board, offsetMinutes, onClose, onChanged }: Tas
                       <span>{scheduleTimeText(schedule)}</span>
                       <span>· 下次 {formatLocal(schedule.nextRunAt ? new Date(schedule.nextRunAt) : null)}（本地）</span>
                       <span>· 失败重试 {schedule.retries} 次</span>
-                      {schedule.catchUpAt && <span>· 启动补跑（纽约 {schedule.catchUpAt} 后）</span>}
+                      {schedule.catchUpAt && <span>· 启动补跑（{zoneLabel(schedule.timezone)} {schedule.catchUpAt} 后）</span>}
                     </div>
                   ))}
                 </div>

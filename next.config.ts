@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
-  /* config options here */
   output: "standalone",
   compress: false, // 必须为 false
   turbopack: {
@@ -18,10 +17,6 @@ const nextConfig: NextConfig = {
       {
         source: '/api/:path*',
         destination: `${backendUrl}/api/:path*`,
-      },
-      {
-        source: '/ws/:path*',
-        destination: `${backendUrl}/ws/:path*`,
       },
     ]
   },

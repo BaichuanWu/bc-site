@@ -5,9 +5,9 @@ import ts from "typescript"
 
 const source = fs.readFileSync(new URL("../src/lib/wqb-sa-correlation.ts", import.meta.url), "utf8")
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-const module = { exports: {} }
-new Function("exports", "module", compiled)(module.exports, module)
-const { buildSACorrelationMatrix: matrix, displayAxes, SA_MATRIX_DISPLAY_LIMIT } = module.exports
+const loaded = { exports: {} }
+new Function("exports", "module", compiled)(loaded.exports, loaded)
+const { buildSACorrelationMatrix: matrix, displayAxes, SA_MATRIX_DISPLAY_LIMIT } = loaded.exports
 const pair = (alphaId, peerAlphaId, correlation) => ({ alphaId, peerAlphaId, correlation })
 
 test("axes preserve order and independent target-after-peer directions", () => {

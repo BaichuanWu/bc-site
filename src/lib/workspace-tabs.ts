@@ -112,15 +112,10 @@ export function ensureWorkspaceDefaults(
   state: WorkspaceTabsState | null | undefined,
 ): WorkspaceTabsState {
   const base = state && Array.isArray(state.tabs) ? state : createDefaultWorkspaceState()
-  const retainedTabs = base.tabs.filter((tab) =>
-    !["/dashboard/knowledge", "/dashboard/wqb/exploration-receipts", "/dashboard/wqb/dataset-classifications"].some((retired) =>
-      tab.pathname === retired || tab.pathname.startsWith(`${retired}/`),
-    ),
-  )
   const rootKey = buildWorkspaceTabKey(DASHBOARD_ROOT)
-  const rootExisting = retainedTabs.find((tab) => tab.key === rootKey)
+  const rootExisting = base.tabs.find((tab) => tab.key === rootKey)
   const tabs = rootExisting
-    ? retainedTabs.map((tab) =>
+    ? base.tabs.map((tab) =>
         tab.key === rootKey
           ? normalizeWorkspaceTab({
               ...tab,
@@ -138,7 +133,7 @@ export function ensureWorkspaceDefaults(
           closable: false,
           lastVisitedAt: Date.now(),
         }),
-        ...retainedTabs.map((tab) => normalizeWorkspaceTab(tab)),
+        ...base.tabs.map((tab) => normalizeWorkspaceTab(tab)),
       ]
   const uniqueTabs = dedupeWorkspaceTabs(tabs)
   const activeExists = uniqueTabs.some((tab) => tab.key === base.activeTabKey)

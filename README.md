@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# bc-site
 
-## Getting Started
+bc-wqb 业务的 Web 界面：Next.js 仪表盘，只通过 `bc-core` 的 `/api/v1` 读写数据。
 
-First, run the development server:
+- 定位、页面与接口对应、边界见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+- 开发要求与验证流程见 [AGENTS.md](AGENTS.md)。
+- 规格、决定与页面规范见 [docs/README.md](docs/README.md)。
+
+## 本地运行
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install --frozen-lockfile
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+pnpm dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+开发模式把 `/api/*` 转发到 `http://localhost:8000`（本机的 bc-core），生产镜像转发到 `http://backend:8000`。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 验证
 
-## Learn More
+```bash
+pnpm run lint
+```
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+pnpm exec tsc --noEmit
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+pnpm run check:frontend-contracts
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+node --test scripts/test-*.mjs
+```
 
-## Deploy on Vercel
+```bash
+pnpm build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`scripts/test-llm-model-management.mjs` 与 `scripts/verify-*.mjs` 用 Playwright 打开正在运行的站点，需要先启动前后端。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## 部署
+
+镜像由 `docker/Dockerfile` 构建（Next.js standalone 输出），随 bc-core 的 `fab deploy` 和 `docker/docker-compose.yml` 一起发布。

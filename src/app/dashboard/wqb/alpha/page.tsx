@@ -18,6 +18,7 @@ import { formatDateTime } from "@/lib/date-utils"
 import { Badge } from "@/components/ui/badge"
 import { resolveInitialFilterState, type SearchFilterItem } from "@/components/common/query-filters"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
+import { AlphaStateBadge, useAlphaStateOptions } from "@/components/alpha/alpha-state-badge"
 import { ALPHA_COLOR_OPTIONS, getAlphaRowClassName } from "@/lib/wqb-alpha-color"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { useWorkspaceTabTitle } from "@/hooks/use-workspace-tab-title"
@@ -85,48 +86,10 @@ type AlphaListResponse = {
     [key: string]: unknown
 }
 
-const getStateBadge = (state: number, isPnlValid?: boolean) => {
-    if (isPnlValid === false) {
-        return <Badge variant="destructive">{getStateName(state)}</Badge>
-    }
-
-    return <Badge variant={getStateVariant(state)} className={getStateClassName(state)}>{getStateName(state)}</Badge>
-}
-
-const getStateName = (state: number) => {
-    switch (state) {
-        case 0: return "Initialized"
-        case 5: return "Simulating"
-        case 8: return "Failed"
-        case 10: return "Simulated"
-        case 20: return "Cancelled"
-        case 40: return "Active"
-        case 50: return "Decommissioned"
-        default: return `Unknown (${state})`
-    }
-}
-
-const getStateVariant = (state: number) => {
-    if (state === 0) return "outline"
-    if (state === 5 || state === 50) return "secondary"
-    if (state === 8) return "destructive"
-    return "default"
-}
-
-const getStateClassName = (state: number) => {
-    if (state === 5) return "bg-yellow-500 hover:bg-yellow-600 text-white"
-    if (state === 10) return "bg-blue-500 hover:bg-blue-600"
-    if (state === 20) return "bg-green-500 hover:bg-green-600"
-    return undefined
-}
-
 export default function AlphaPage() {
     const [currentFilters, setCurrentFilters] = React.useState<Record<string, unknown>>(() => {
         const initial = resolveInitialFilterState("alpha-page-filters")
-        const profileFilters = { ...initial }
-        delete profileFilters.trendScore
-        delete profileFilters.intergrityScore
-        return scopeAlphaBatchQuery(normalizeAlphaFilters(profileFilters))
+        return scopeAlphaBatchQuery(normalizeAlphaFilters(initial))
     })
     useWorkspaceTabTitle("/dashboard/wqb/alpha", "WQB Alphas")
     const { runNamedTask } = useTaskAction()
@@ -229,6 +192,7 @@ export default function AlphaPage() {
         )
     }
 
+    const stateOptions = useAlphaStateOptions()
     const filterItems: SearchFilterItem[] = React.useMemo(() => [
         {
             key: "wqbTyp",
@@ -243,15 +207,7 @@ export default function AlphaPage() {
             key: "state",
             label: "State",
             type: "number",
-            options: [
-                { label: "Initialized (0)", value: 0 },
-                { label: "Simulating (5)", value: 5 },
-                { label: "Failed (8)", value: 8 },
-                { label: "Simulated (10)", value: 10 },
-                { label: "Cancelled (20)", value: 20 },
-                { label: "Active (40)", value: 40 },
-                { label: "Decommissioned (50)", value: 50 },
-            ]
+            options: stateOptions,
         },
         SA_OWNERSHIP_FILTER,
         { key: "batchNo", label: "Batch No", type: "text" },
@@ -312,7 +268,7 @@ export default function AlphaPage() {
                 { label: "FASTEXPR", value: "FASTEXPR" },
             ]
         },
-    ], [])
+    ], [stateOptions])
 
     const columns: Column<Alpha>[] = React.useMemo(() => [
         {
@@ -517,8 +473,8 @@ export default function AlphaPage() {
             width: 124,
             render: (val, item) => (
                 <div className="flex flex-col items-start gap-0.5">
-                    {getStateBadge(val as number, item.isPnlValid)}
-                    <span className="text-[10px] text-muted-foreground">{item.wqbTypName || "Regular (0)"}</span>
+                    <AlphaStateBadge state={val as number} isPnlValid={item.isPnlValid} />
+                    <span className="text-[10px] text-muted-foreground">{item.wqbTypName}</span>
                 </div>
             ),
         },

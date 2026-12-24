@@ -65,25 +65,6 @@ export type ConversationRecord = {
   createTime?: string
 }
 
-export type LlmModelOption = {
-  id: number
-  modelName?: string
-  // api-casing-ignore-next-line: Accept legacy backend payload during transition.
-  model_name?: string
-  isAvailable?: boolean
-  // api-casing-ignore-next-line: Accept legacy backend payload during transition.
-  is_available?: boolean
-}
-
-export type LlmModelsResponse = {
-  items?: LlmModelOption[]
-}
-
-export type ModelOption = {
-  id: number
-  modelName: string
-}
-
 export type ConversationSourceActionBase = {
   id: string
   label: string

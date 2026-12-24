@@ -8,7 +8,7 @@ Inspect allocations by Region × Delay, portfolio history and member weights wit
 
 ## Current state and desired behavior
 
-The page composes ListPageShell with scope cards, an on-demand normalized portfolio PnL/drawdown panel, an optional same-member equal-weight comparison, member weights and lazy Alpha detail. The detail sheet includes individual history, annual replay Sharpes, complete expression and settings. Missing metrics remain unavailable instead of becoming zero. The former global wide-expression table and automatic Update Points action are retired.
+The page composes ListPageShell with scope cards, an on-demand normalized portfolio PnL/drawdown panel, an optional same-member equal-weight comparison, member weights and lazy Alpha detail. The detail sheet includes individual history, annual replay Sharpes, complete expression and settings. Missing metrics remain unavailable instead of becoming zero.
 
 ## Public contracts
 

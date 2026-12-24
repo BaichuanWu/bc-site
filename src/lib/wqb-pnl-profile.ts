@@ -20,24 +20,6 @@ export function formatPnlValue(value: unknown, digits = 2): string {
     return Number.isFinite(number) ? number.toFixed(digits) : "-"
 }
 
-export function formatRecentAnnualChanges(profile?: WqbPnlProfile): string {
-    const entries = recentAnnualChangeEntries(profile)
-    if (entries.length === 0) return "-"
-    return entries
-        .map(([year, change]) => `${year}: ${formatPnlValue(change)}`)
-        .join(" · ")
-}
-
-export function recentAnnualChangeEntries(
-    profile?: WqbPnlProfile,
-): Array<[string, number]> {
-    const changes = profile?.recentAnnualChanges
-    if (!changes) return []
-    return Object.entries(changes).sort(
-        ([left], [right]) => Number(left) - Number(right),
-    )
-}
-
 export function recentAnnualSharpeEntries(
     profile?: WqbPnlProfile,
 ): Array<[string, number, boolean]> {

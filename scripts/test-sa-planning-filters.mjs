@@ -5,9 +5,9 @@ import ts from "typescript"
 
 const source = fs.readFileSync(new URL("../src/lib/wqb-sa-planning.ts", import.meta.url), "utf8")
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
-const module = { exports: {} }
-new Function("exports", "module", compiled)(module.exports, module)
-const { saPlanningInput, protectionChecks } = module.exports
+const loaded = { exports: {} }
+new Function("exports", "module", compiled)(loaded.exports, loaded)
+const { saPlanningInput, protectionChecks } = loaded.exports
 const filters = () => ({ region: { in: ["ASI"] }, delay: { eq: 1 }, sharpe: { gt: 5 }, fitness: { gt: 5 }, pc: { lt: 0.5 } })
 
 test("Alpha-style required controls map to strict planning requirements", () => {

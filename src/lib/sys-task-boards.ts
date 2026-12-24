@@ -75,7 +75,6 @@ const TRIGGER_TEXT: Record<RunTrigger, string> = {
   workflow: "工作流",
 }
 
-const NY = "America/New_York"
 const WEEKDAYS: Record<string, string> = { mon: "一", tue: "二", wed: "三", thu: "四", fri: "五", sat: "六", sun: "日" }
 const WEEKDAY_INDEX: Record<string, number> = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 }
 
@@ -115,7 +114,15 @@ function pad(value: number | string | null): string {
 export function scheduleTimeText(schedule: BoardSchedule): string {
   const time = `${pad(schedule.hour)}:${pad(schedule.minute)}`
   const day = schedule.dayOfWeek ? `每周${WEEKDAYS[schedule.dayOfWeek] ?? schedule.dayOfWeek}` : "每日"
-  return `${day} ${time} 纽约`
+  return `${day} ${time} ${zoneLabel(schedule.timezone)}`
+}
+
+/** Short Chinese name of an IANA zone: "America/New_York" → "纽约". */
+export function zoneLabel(timeZone: string): string {
+  const name = new Intl.DateTimeFormat("zh-CN", { timeZone, timeZoneName: "shortGeneric" })
+    .formatToParts(new Date(0))
+    .find((part) => part.type === "timeZoneName")?.value
+  return (name ?? timeZone).replace(/时间$/, "")
 }
 
 /** Database-local naive "YYYY-MM-DD HH:MM:SS" → Date (UTC instant). */
@@ -132,8 +139,9 @@ export function formatLocal(date: Date | null, fallback = "-"): string {
   return date.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
 }
 
-export function nyDate(date: Date): string {
-  return date.toLocaleDateString("en-CA", { timeZone: NY })
+/** Calendar day "YYYY-MM-DD" of an instant in the given zone. */
+export function zoneDate(date: Date, timeZone: string): string {
+  return date.toLocaleDateString("en-CA", { timeZone })
 }
 
 export function formatDuration(start: Date | null, end: Date | null): string {
@@ -161,23 +169,23 @@ export function runSummary(row: TaskListRow): string {
 
 export type CalendarCell = { day: string; run: TaskListRow | null; status: "ran" | "missed" | "upcoming" | "off" }
 
-function nyParts(now: Date): { day: string; minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: NY, hour: "2-digit", minute: "2-digit", hour12: false }).format(now)
+function zoneParts(now: Date, timeZone: string): { day: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hour12: false }).format(now)
   const [h, m] = parts.split(":").map(Number)
-  return { day: nyDate(now), minutes: h * 60 + m }
+  return { day: zoneDate(now, timeZone), minutes: h * 60 + m }
 }
 
-/** The last ``days`` New York days, newest first. */
-export function recentNyDays(now: Date, days: number): string[] {
+/** The last ``days`` calendar days in the given zone, newest first. */
+function recentZoneDays(now: Date, days: number, timeZone: string): string[] {
   const result: string[] = []
-  const [y, m, d] = nyDate(now).split("-").map(Number)
+  const [y, m, d] = zoneDate(now, timeZone).split("-").map(Number)
   for (let i = 0; i < days; i += 1) {
     result.push(new Date(Date.UTC(y, m - 1, d - i)).toISOString().slice(0, 10))
   }
   return result
 }
 
-/** Per New York day: the schedule's run, a missed firing, or a day it does not run. */
+/** Per day in the schedule's own time zone: the schedule's run, a missed firing, or a day it does not run. */
 export function scheduleCalendar(
   schedule: BoardSchedule,
   runs: TaskListRow[],
@@ -186,24 +194,26 @@ export function scheduleCalendar(
   now: Date,
   days = 14,
 ): CalendarCell[] {
+  const timeZone = schedule.timezone
   const byDay = new Map<string, TaskListRow>()
   // Days before the task's earliest listed run were not tracked, so they are not "missed".
   let firstDay: string | null = null
   for (const run of runs) {
     const created = dbTimeToDate(run.createTime, offsetMinutes)
-    if (created && (firstDay === null || nyDate(created) < firstDay)) firstDay = nyDate(created)
+    const createdDay = created ? zoneDate(created, timeZone) : null
+    if (createdDay && (firstDay === null || createdDay < firstDay)) firstDay = createdDay
   }
   for (const run of runs) {
     const meta = run.context?.meta
     const key = runScheduleKey({ scheduleKey: meta?.scheduleKey, displayName: meta?.displayName }, schedules)
     const created = dbTimeToDate(run.createTime, offsetMinutes)
     if (key !== schedule.key || !created) continue
-    const day = nyDate(created)
+    const day = zoneDate(created, timeZone)
     if (!byDay.has(day)) byDay.set(day, run)
   }
-  const today = nyParts(now)
+  const today = zoneParts(now, timeZone)
   const fireMinutes = Number(schedule.hour ?? 0) * 60 + Number(schedule.minute ?? 0)
-  return recentNyDays(now, days).map((day) => {
+  return recentZoneDays(now, days, timeZone).map((day) => {
     const run = byDay.get(day) ?? null
     if (run) return { day, run, status: "ran" }
     const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()

@@ -56,9 +56,6 @@ export type CrudLayoutProps<T extends { id: string | number }> = {
     pageSizeOptions?: number[]
     defaultPageSize?: number
     footer?: React.ReactNode
-
-    // Legacy escape hatch during migration to dedicated detail routes.
-    children?: React.ReactNode
 }
 
 // CrudLayout is a list-oriented composition component.
@@ -76,7 +73,6 @@ export function CrudLayout<T extends { id: string | number }>({
     items: manualItems,
     columns = [],
     itemsRender,
-    children,
     endpoint,
     listParams,
     filterItems,
@@ -109,7 +105,6 @@ export function CrudLayout<T extends { id: string | number }>({
     // If endpoint is provided, use internal useCrud
     const internalCrud = useCrud<T>(
         endpoint || "",
-        "", // searchParamName is removed from props, so we pass empty for now
         filters,
         defaultPageSize,
         listParams
@@ -281,7 +276,7 @@ export function CrudLayout<T extends { id: string | number }>({
                 )}
             </div>
 
-            {footer ?? children}
+            {footer}
         </div>
     )
 

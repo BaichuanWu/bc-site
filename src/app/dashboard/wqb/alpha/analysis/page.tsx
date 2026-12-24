@@ -26,6 +26,7 @@ import { DatafieldCountWithUnused } from "@/components/alpha/datafield-count-wit
 import { type AlphaSort, nextAlphaSort, sortAlphaRows } from "@/lib/wqb-alpha-sort"
 import { AlphaDiagnoseCell, type AlphaDiagnostics } from "@/components/alpha/alpha-diagnose-cell"
 import { AlphaActionMenu } from "@/components/alpha/alpha-action-menu"
+import { AlphaStateBadge } from "@/components/alpha/alpha-state-badge"
 import { getAlphaRowClassName } from "@/lib/wqb-alpha-color"
 
 type Alpha = {
@@ -79,40 +80,6 @@ function sortRelatedAlphas(alphas: Alpha[], ancestorId: string | number | null) 
             || (Number(left.id) || 0) - (Number(right.id) || 0)
         )
     })
-}
-
-const getStateName = (state: number) => {
-    switch (state) {
-        case 0: return "Initialized"
-        case 5: return "Simulating"
-        case 8: return "Failed"
-        case 10: return "Simulated"
-        case 20: return "Submitted"
-        case 40: return "Active"
-        default: return `Unknown (${state})`
-    }
-}
-
-const getStateVariant = (state: number) => {
-    if (state === 0) return "outline"
-    if (state === 5) return "secondary"
-    if (state === 8) return "destructive"
-    return "default"
-}
-
-const getStateClassName = (state: number) => {
-    if (state === 5) return "bg-yellow-500 hover:bg-yellow-600 text-white"
-    if (state === 10) return "bg-blue-500 hover:bg-blue-600"
-    if (state === 20) return "bg-green-500 hover:bg-green-600"
-    return undefined
-}
-
-const getStateBadge = (state: number, isPnlValid?: boolean) => {
-    if (isPnlValid === false) {
-        return <Badge variant="destructive">{getStateName(state)}</Badge>
-    }
-
-    return <Badge variant={getStateVariant(state)} className={getStateClassName(state)}>{getStateName(state)}</Badge>
 }
 
 type SortKey =
@@ -422,8 +389,8 @@ function AnalysisContent() {
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.sc) || 0).toFixed(4)}</TableCell>
                                         <TableCell className="text-right font-mono text-sm"><PcEstimateRange lower={alpha.pcEstimateLower} upper={alpha.pcEstimateUpper} /></TableCell>
                                         <TableCell className="text-right font-mono text-sm">{(Number(alpha.pc) || 0).toFixed(4)}</TableCell>
-                                        <TableCell><Badge variant="outline">{alpha.wqbTypName || "Regular (0)"}</Badge></TableCell>
-                                        <TableCell>{getStateBadge(alpha.state, alpha.isPnlValid)}</TableCell>
+                                        <TableCell><Badge variant="outline">{alpha.wqbTypName}</Badge></TableCell>
+                                        <TableCell><AlphaStateBadge state={alpha.state} isPnlValid={alpha.isPnlValid} /></TableCell>
                                         <TableCell><AlphaActionMenu
                                             alpha={alpha}
                                             onColorChange={(color) => setAlphas((current) => current.map((item) =>

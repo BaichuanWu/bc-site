@@ -26,26 +26,13 @@ export function useCrudListRefresh(endpoint: string) {
 
 export function useCrud<T extends { id: string | number }>(
     endpoint: string,
-    searchParamName?: string,
     additionalQueries: Record<string, unknown> = {},
     defaultPageSize: number = 20,
     listParams?: Record<string, string>
 ) {
-    const [search, setSearch] = React.useState("")
-    const [debouncedSearch, setDebouncedSearch] = React.useState("")
     const [page, setPage] = React.useState(1)
     const [pageSize, setPageSize] = React.useState(defaultPageSize)
     const [sorts, setSorts] = React.useState<SortEntry[]>([])
-
-    React.useEffect(() => {
-        const timer = setTimeout(() => setDebouncedSearch(search), 300)
-        return () => clearTimeout(timer)
-    }, [search])
-
-    // Reset pagination on search change (primitive string is stable)
-    React.useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch])
 
     const queryParamsString = React.useMemo(() => {
         const params = new URLSearchParams(listParams)
@@ -59,12 +46,6 @@ export function useCrud<T extends { id: string | number }>(
                 qPayload[key] = val
             }
         })
-
-        // Attach the text search mapping it natively to { "like": "%...%" }
-        if (debouncedSearch && searchParamName) {
-            const cleanKey = searchParamName.replace(/Regexp|Like|_regexp|_like/g, '')
-            qPayload[cleanKey] = { like: `%${debouncedSearch}%` }
-        }
 
         if (Object.keys(qPayload).length > 0) {
             params.set("query", JSON.stringify(qPayload))
@@ -80,7 +61,7 @@ export function useCrud<T extends { id: string | number }>(
         }
 
         return params.toString()
-    }, [page, pageSize, debouncedSearch, sorts, additionalQueries, searchParamName, listParams])
+    }, [page, pageSize, sorts, additionalQueries, listParams])
 
     const swrKey = endpoint ? `${endpoint}?${queryParamsString}` : null
 
@@ -159,9 +140,6 @@ export function useCrud<T extends { id: string | number }>(
         data,
         isLoading,
         isValidating,
-        search,
-        setSearch,
-        debouncedSearch,
         page,
         setPage,
         pageSize,
@@ -178,7 +156,7 @@ export function useCrud<T extends { id: string | number }>(
         handleDelete,
         mutate
     }), [
-        data, isLoading, isValidating, search, debouncedSearch,
+        data, isLoading, isValidating,
         page, pageSize, total, sorts, updateSorts,
         isDialogOpen, editingItem, isSaving, mutate,
         handleOpenDialog, handleCloseDialog, handleSave, handleDelete
