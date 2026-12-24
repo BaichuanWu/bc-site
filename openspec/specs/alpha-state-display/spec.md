@@ -54,3 +54,15 @@ for that Alpha only, and SHALL NOT edit the Alpha or write its state.
 #### Scenario: Simulate is chosen
 - **WHEN** the user chooses Simulate on a row
 - **THEN** one `alpha_simulate` task starts with that row's id as the only id
+
+### Requirement: Simulate is available only for simulatable states
+The Alpha row menu SHALL enable Simulate only when the row's state is in the
+published `SIMULATABLE_STATES`, and SHALL show it disabled otherwise.
+
+#### Scenario: A simulated Alpha
+- **WHEN** the row's state is not in the published list
+- **THEN** Simulate is shown disabled and choosing it starts no task
+
+#### Scenario: An Alpha that is not simulated yet
+- **WHEN** the row's state is in the published list
+- **THEN** Simulate is enabled and starts one task for that Alpha

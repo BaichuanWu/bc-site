@@ -96,7 +96,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
         )
     }
 
-    const { running, hasResult, canUpgrade, canSubmit } = alphaStateActions(alpha.state, useAlphaMeta())
+    const { running, canSimulate, hasResult, canUpgrade, canSubmit } = alphaStateActions(alpha.state, useAlphaMeta())
     const canUpgradeQuick = canUpgrade
         && Boolean(alpha.wqbAlphaId)
         && alpha.settings?.simulationMode === "QUICK"
@@ -134,7 +134,7 @@ export function AlphaActionMenu({ alpha, onSuccess, onColorChange }: AlphaAction
 
                 <DropdownMenuSeparator />
 
-                <DropdownMenuItem onClick={() => handleAction("Simulate", "alpha_simulate", { alphaIds: [alpha.id] })}>
+                <DropdownMenuItem disabled={!canSimulate} onSelect={() => handleAction("Simulate", "alpha_simulate", { alphaIds: [alpha.id] })}>
                     <Play className="mr-2 h-4 w-4" /> Simulate
                 </DropdownMenuItem>
 

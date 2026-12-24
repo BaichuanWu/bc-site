@@ -5,6 +5,7 @@ export type AlphaMeta = {
   SA_OWN_TYP_NAME_MAPPING: Record<string, string>
   STATE_VALUES: Record<string, number>
   SUBMITTED_STATE_MINIMUM: number
+  SIMULATABLE_STATES: number[]
 }
 export type NumberOption = { label: string; value: number }
 
@@ -34,11 +35,12 @@ export function alphaStateTone(state: number, meta: AlphaMeta | undefined): Alph
 
 /** Which row actions a state allows. Without metadata only state-independent actions are offered. */
 export function alphaStateActions(state: number, meta: AlphaMeta | undefined) {
-  if (!meta) return { running: false, hasResult: false, canUpgrade: false, canSubmit: false }
+  if (!meta) return { running: false, canSimulate: false, hasResult: false, canUpgrade: false, canSubmit: false }
   const { SIMULATING, SIMULATED, CANCELLED } = meta.STATE_VALUES
   const hasResult = state >= SIMULATED
   return {
     running: state === SIMULATING,
+    canSimulate: meta.SIMULATABLE_STATES.includes(state),
     hasResult,
     canUpgrade: state === SIMULATED,
     canSubmit: hasResult && state !== CANCELLED && state < meta.SUBMITTED_STATE_MINIMUM,
