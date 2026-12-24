@@ -101,7 +101,7 @@ function PlanningForm({ defaults }: { defaults: SAPlanningDefaults }) {
       <div className="rounded-lg border p-4 space-y-2">
         <p className="text-lg font-semibold">{result.optimizerStatus === "BOUNDED" ? "各 Region 当前合计可行" : "各 Region 当前证据下合计最多"} {result.selectedCount} 个 / 达标候选 {result.eligibleCount} 个</p>
         <p className="text-sm">{result.optimizerStatus === "BOUNDED" ? `部分 Region 搜索预算已用尽，合计数量上界 ${result.countUpperBound}，尚未证明最优。` : "各 Region 均已完成有方向顺序优化；数量相同时优先总 Sharpe，再优先总 Fitness。"}</p>
-        <p className="text-sm text-muted-foreground">本地范围 {result.inventoryCount} 条 · 已提交基线 {result.baselineIds.length} 条 · 计算时间 {new Date(result.completedAt).toLocaleString()} · 策略 v{result.policyVersion}</p>
+        <p className="text-sm text-muted-foreground">本地范围 {result.inventoryCount} 条 · 已提交基线 {result.baselineIds.length} 条 · 计算时间 {new Date(result.completedAt).toLocaleString()}</p>
         {result.baselineIds.length > 0 && <details><summary className="text-sm cursor-pointer">已提交基线 ID</summary><p className="text-sm break-all">{result.baselineIds.join(", ")}</p></details>}
       </div>
       {result.groups.length === 0 && <p>当前没有符合条件且 Region 有效的{result.secondLayer ? "第一层" : ""}候选。</p>}

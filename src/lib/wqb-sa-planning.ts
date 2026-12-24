@@ -1,5 +1,5 @@
 export type SAPlanningDefaults = {
-  version: number; states: number[]; sharpeMin: number; fitnessMin: number; pc: number
+  states: number[]; sharpeMin: number; fitnessMin: number; pc: number
   maxCandidates: number | null; searchNodeBudget: number; inventoryLimit: number | null
 }
 export type SAPlanCandidate = {
@@ -35,7 +35,7 @@ export type SASecondLayerPlan = {
 }
 export type SAPlan = {
   correlationSemanticsVersion: 2
-  startedAt: string; completedAt: string; policyVersion: number
+  startedAt: string; completedAt: string
   inventoryCount: number; baselineIds: number[]; eligibleCount: number; selectedCount: number
   countUpperBound: number; optimizerStatus: string; groups: SARegionPlan[]; sequence: SAPlanStep[]
   candidates: SAPlanCandidate[]; evidenceErrors: { id: number; reason: string }[]
