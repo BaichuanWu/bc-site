@@ -86,7 +86,6 @@ function group(saved = {}, templates = {}, normalizeFilters = normalizeAlphaFilt
 const meta = {
   STATE_VALUES: { INIT: 1, SIMULATING: 2, SIMULATED_FAIL: 3, SIMULATED: 4, CHECKED: 5, CANCELLED: 6, ACTIVE: 8, DECOMMISSIONED: 9 },
   SUBMITTED_STATE_MINIMUM: 7,
-  SIMULATABLE_STATES: [1, 3, 9],
 }
 
 test("filter options are the published values, including numeric zero and unknown names", () => {
@@ -113,13 +112,8 @@ test("state colours follow published names and the submitted minimum", () => {
 test("submission is offered only for simulated, not cancelled and not submitted states", () => {
   const submittable = Object.values(meta.STATE_VALUES).filter((state) => alphaStateActions(state, meta).canSubmit)
   assert.deepEqual(submittable, [4, 5])
-  assert.deepEqual(alphaStateActions(4, undefined), { running: false, canSimulate: false, hasResult: false, canUpgrade: false, canSubmit: false })
-  assert.deepEqual(alphaStateActions(2, meta), { running: true, canSimulate: false, hasResult: false, canUpgrade: false, canSubmit: false })
-})
-
-test("simulation follows the published list, not the order of the states", () => {
-  const simulatable = Object.values(meta.STATE_VALUES).filter((state) => alphaStateActions(state, meta).canSimulate)
-  assert.deepEqual(simulatable, [1, 3, 9])
+  assert.deepEqual(alphaStateActions(4, undefined), { running: false, hasResult: false, canUpgrade: false, canSubmit: false })
+  assert.deepEqual(alphaStateActions(2, meta), { running: true, hasResult: false, canUpgrade: false, canSubmit: false })
 })
 
 test("restored unclassified ownership removes conflicting type before the first query", () => {

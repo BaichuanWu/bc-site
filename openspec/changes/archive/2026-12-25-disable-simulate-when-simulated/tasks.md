@@ -1,2 +1,0 @@
-- [x] Disable Simulate from the published list.
-- [x] Test with values that differ from bc-wqb's, and click it against a stub API.
